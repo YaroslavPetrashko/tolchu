@@ -109,8 +109,8 @@ the compiler at the 26.x SDK: `export SDKROOT=/Library/Developer/CommandLineTool
 RSpec and Cucumber default to `RAILS_ENV=test`; their helpers reject other values before loading Rails. Use a dedicated test database connection, separate from development and production.
 
 ```sh
-bundle exec cucumber     # user stories (features/), 49 scenarios
-bundle exec rspec        # unit + request specs (spec/), 255 examples
+bundle exec cucumber     # user stories (features/), 109 scenarios
+bundle exec rspec        # unit + request specs (spec/), 357 examples
 open coverage/index.html # merged coverage from both suites
 bin/ci                   # everything CI runs: RuboCop, Brakeman, bundler-audit, importmap audit, RSpec, Cucumber
 ```
@@ -121,7 +121,7 @@ For an explicit offline check, use `bin/bundler-audit check --no-update`; cached
 CI fails when merged line coverage drops below 90%. `bin/coverage-check` runs the same check locally after both
 suites; set `MIN_LINE_COVERAGE` to try another threshold.
 
-Coverage: **97.8% of lines and 90.2% of branches** (RSpec and Cucumber combined).
+Coverage: **100% of lines and 96.0% of branches** (RSpec and Cucumber combined).
 
 ### User stories (Cucumber)
 
@@ -129,9 +129,10 @@ Coverage: **97.8% of lines and 90.2% of branches** (RSpec and Cucumber combined)
 |---|---|
 | `features/accounts/sign_up.feature` | Sign up and get 1,000 starting credits, with validation for duplicates and weak passwords |
 | `features/accounts/sign_in.feature` | Sign in/out, wrong password, protected pages redirect and return |
-| `features/feed/clip_player.feature` | In a real browser: the clip freezes before the action, betting closes at zero, the stake estimate updates, flick and keyboard bets land in place |
+| `features/feed/clip_player.feature` | In a real browser: the clip freezes before the action (or at its halfway mark when no freeze point is set), stays frozen once betting closes, plays through once settled, betting closes at zero, the stake estimate updates, flick and keyboard bets land in place |
 | `features/feed/countdown_recovery.feature` | Server-based countdowns, bounded retries, background/cache recovery, and disabled betting after lock |
 | `features/feed/settlement_wallet.feature` | Winnings and refunds update the menu balance without leaving the feed |
+| `features/feed/desktop_feed.feature` | In a real browser on a laptop: phone-shaped clip with the pad joined to it, the hover dock and its account menu, arrow-button paging, session-marker hover cards, and no dock on phones |
 | `features/feed/browse_feed.feature` | Scroll clips with question, outcomes, and pool split. Ordering, locked and settled states, guests |
 | `features/betting/place_bet.feature` | Placing a prediction, stake cap, insufficient credits, one bet per market, hard lock, no self-betting |
 | `features/betting/pad_recovery.feature` | Recover from invalid input and lost connections, honor available credits across loaded cards, and reuse a stake when editing |
@@ -180,9 +181,8 @@ We work issue by issue, with one branch and one PR each, and every PR needs one 
 type of work, the area of the product, and the urgency against course deadlines.
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-The planned work after this iteration (38 issues: real-time odds, clip uploads, sealed results, leaderboards,
-review apps, Lighthouse CI, and more) is drafted in [`.github/backlog/`](.github/backlog/) and published to
-GitHub Issues with `bin/github-backlog`.
+Planned work (real-time odds, clip uploads, leaderboards, review apps, Lighthouse CI, and more) is tracked in
+[GitHub Issues](https://github.com/YaroslavPetrashko/tolchu/issues).
 
 ## Credits
 
