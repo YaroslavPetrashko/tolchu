@@ -1,9 +1,12 @@
 class Market < ApplicationRecord
   MIN_OUTCOMES = 2
   MAX_OUTCOMES = 4
+  MAX_CLIP_SECONDS = 60
+  BETTING_WINDOW_MINUTES = 10
   BETTING_WINDOWS = {
     "1 minute" => 1,
     "5 minutes" => 5,
+    "10 minutes" => 10,
     "15 minutes" => 15,
     "1 hour" => 60,
     "6 hours" => 360,
@@ -15,6 +18,7 @@ class Market < ApplicationRecord
   belongs_to :winning_outcome, class_name: "Outcome", optional: true
   has_many :outcomes, -> { order(:position, :id) }, dependent: :destroy, inverse_of: :market
   has_many :bets, dependent: :restrict_with_error
+  has_one_attached :video
   has_one :sealed_winner, -> { where(sealed_winner: true) }, class_name: "Outcome", inverse_of: :market
 
   enum :status, { open: "open", locked: "locked", resolved: "resolved", cancelled: "cancelled" },

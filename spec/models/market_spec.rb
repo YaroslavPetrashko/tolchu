@@ -23,7 +23,7 @@ RSpec.describe Market do
       %w[javascript:alert(1) ftp://example.com/a.mp4 not-a-url].each do |url|
         market = build(:market, video_url: url)
         expect(market).not_to be_valid
-        expect(market.errors.full_messages).to include("Clip URL must be an http(s) link to a video file")
+        expect(market.errors.full_messages).to include("Clip must be an http(s) link to a video file")
       end
     end
 

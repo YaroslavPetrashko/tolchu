@@ -6,21 +6,19 @@ Feature: Pay predictions on a sealed clip result
   Background:
     Given I am signed in as "StuntLab"
     When I go to the new market page
+    And I upload the clip "clip.mp4"
     And I fill in the market form with:
-      | Question                     | Will the sealed trick land?      |
-      | Clip URL                     | https://cdn.example.com/flip.mp4 |
-      | Freeze the clip at (seconds) | 4.5                              |
-      | Outcome 1                    | Lands                            |
-      | Outcome 2                    | Bails                            |
-    And I select "Outcome 1" from "What actually happens?"
-    And I select "1 minute" from "Betting window"
-    And I press "Publish market"
+      | Question  | Will the sealed trick land? |
+      | Outcome 1 | Lands                       |
+      | Outcome 2 | Bails                       |
+    And I mark outcome 1 as what happens
+    And I press "Post"
     Given "alice" has predicted "Lands" with 100 credits on "Will the sealed trick land?"
     And "bob" has predicted "Bails" with 100 credits on "Will the sealed trick land?"
 
   Scenario: The sealed answer pays out when the betting window ends
     Then I should see "The sealed result settles automatically when betting closes."
-    When 2 minutes pass
+    When 11 minutes pass
     And I go to my studio
     Then my studio should list "Will the sealed trick land?" as "Settled"
     And "alice" should have 1,090 credits

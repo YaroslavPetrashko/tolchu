@@ -11,12 +11,14 @@ module Studio
     end
 
     def new
-      @market = Current.user.created_markets.build(betting_window_minutes: 15, freeze_at: 0)
+      @market = Current.user.created_markets.build(freeze_at: 0)
       build_blank_outcomes
     end
 
     def create
-      @market = Current.user.created_markets.build(market_params)
+      @market = Current.user.created_markets.build(market_params.merge(stored_video))
+      @market.betting_window_minutes = Market::BETTING_WINDOW_MINUTES
+      @market.video_url = helpers.rails_blob_path(@market.video, only_path: true) if @market.video.attached?
       @market.sealed_answer_label = sealed_answer_label
       if @market.save
         redirect_to studio_markets_path, notice: "Your market is live! Betting closes #{helpers.time_ago_in_words(@market.locks_at)} from now."
@@ -37,6 +39,21 @@ module Studio
       redirect_with result, notice: -> { "Result declared: #{@market.winning_outcome.label}. Payouts sent!" }
     end
 
+    def draft
+      part = params[:part].to_s.presence_in(%w[all pause question outcomes]) || "all"
+      render json: Markets::Draft.call(**clip_params, part:, question: params[:question].to_s,
+                                       outcomes: Array(params[:outcomes]).map(&:to_s))
+    rescue Markets::Draft::Unavailable
+      head :service_unavailable
+    end
+
+    def review
+      render json: Markets::Draft.review(**clip_params, outcomes: Array(params[:outcomes]).map(&:to_s),
+                                         answer: params[:answer].to_s, freeze_at: params[:freeze_at].to_f)
+    rescue Markets::Draft::Unavailable
+      head :service_unavailable
+    end
+
     def cancel
       result = Markets::Cancel.call(market: @market)
       redirect_with result, notice: "“#{@market.question}” was cancelled and every stake was refunded."
@@ -48,8 +65,22 @@ module Studio
       end
 
       def market_params
-        params.expect(market: [ :question, :description, :video_url, :freeze_at, :betting_window_minutes,
+        params.expect(market: [ :question, :description, :video, :video_url, :freeze_at,
                                 outcomes_attributes: [ [ :label ] ] ])
+      end
+
+      def stored_video
+        file = market_params[:video]
+        return {} unless file.respond_to?(:original_filename)
+
+        { video: ActiveStorage::Blob.create_and_upload!(io: file, filename: file.original_filename, content_type: file.content_type) }
+      end
+
+      def clip_params
+        frames = Array(params[:frames]).first(Markets::Draft::MAX_FRAMES).map do |frame|
+          { at: frame[:at].to_f, image: frame[:image].to_s }
+        end
+        { frames:, duration: params[:duration].to_f }
       end
 
       def sealed_answer_label

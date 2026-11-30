@@ -51,3 +51,11 @@ Then("{string} should no longer accept predictions") do |question|
     expect(page).to have_no_button("Place bet")
   end
 end
+
+When("I upload the clip {string}") do |file|
+  attach_file "market[video]", Rails.root.join("spec/fixtures/files", file)
+end
+
+When("I mark outcome {int} as what happens") do |number|
+  choose "market_sealed_answer_#{number - 1}"
+end

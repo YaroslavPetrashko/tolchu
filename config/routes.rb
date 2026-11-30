@@ -14,6 +14,10 @@ Rails.application.routes.draw do
 
   namespace :studio do
     resources :markets, only: %i[index new create] do
+      collection do
+        post :draft
+        post :review
+      end
       member do
         patch :lock
         patch :resolve
