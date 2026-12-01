@@ -117,10 +117,10 @@ bin/dev                   # http://localhost:3000
 For an existing checkout, run `bundle install` and `bin/rails db:prepare` after pulling changes. This applies
 migrations without resetting existing users, predictions or ledgers.
 
-The demo's live markets lock 10–30 minutes after seeding. Sealed results settle on requests or the scheduled
-sweep after that deadline. Re-running seeds skips existing demo creators; it does not refresh expired markets.
-Create a fresh market through Studio for a rehearsal. Resetting a disposable local database is a deliberate
-data-loss operation, never a routine migration or shared/production update.
+The demo's first live market locks 5 minutes after seeding and the rest stay open 45–90 minutes. Sealed results
+settle on requests or the scheduled sweep after that deadline. Re-running `bin/rails db:seed` skips existing demo
+creators and does not refresh expired markets. `bin/rails db:seed:replant` wipes the local data and reloads fresh
+demo markets while `bin/dev` keeps running. Never run it against a shared or production database.
 
 New clip URLs must use HTTPS with a valid host, or a single-slash root-relative path such as
 `/test-clips/clip.mp4`. Plain HTTP, protocol-relative URLs, credentials and backslashes are rejected.

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+case "${1:-start}" in
+  start)
+    docker start tolchu-pg >/dev/null 2>&1 || true
+    bundle install --quiet
+    bin/rails db:migrate
+    exec bin/dev
+    ;;
+  replant)
+    bin/rails db:seed:replant
+    ;;
+  *)
+    echo "usage: script/demo [start|replant]" >&2
+    exit 1
+    ;;
+esac
