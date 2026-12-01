@@ -5,7 +5,7 @@ en:
         email_address: "Email"
         password_confirmation: "Password confirmation"
       market:
-        video_url: "Clip URL"
+        video_url: "Clip"
         freeze_at: "Freeze point"
         locks_at: "Betting deadline"
         betting_window_minutes: "Betting window"

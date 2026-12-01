@@ -21,7 +21,7 @@ RSpec.describe "Sessions" do
       post session_path, params: { email_address: "Regular@Example.com", password: "password123" }
 
       expect(response).to redirect_to(root_url)
-      expect(flash[:notice]).to eq("Welcome back, regular!")
+      expect(flash[:notice]).to be_nil
       expect(user.sessions.count).to eq(1)
       expect(cookies[:session_id]).to be_present
     end

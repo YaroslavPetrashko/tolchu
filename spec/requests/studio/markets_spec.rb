@@ -75,6 +75,14 @@ RSpec.describe "Studio markets" do
         expect(positions).to eq(positions.sort)
       end
 
+      it "keeps the studio to the list of markets" do
+        create(:market, creator:)
+
+        get studio_markets_path
+
+        expect(response.body).not_to include("New market", "id=\"composer\"")
+      end
+
       it "invites a first market when the creator has none" do
         get studio_markets_path
         expect(response.body).to include("Create your first market")
@@ -82,16 +90,36 @@ RSpec.describe "Studio markets" do
     end
 
     describe "GET /studio/markets/new" do
-      it "renders a form with four outcome slots" do
+      it "renders the composer on its own screen with four outcome slots" do
         get new_studio_market_path
 
-        expect(response.body).to include("Publish market", "Outcome 1", "Outcome 4", "Betting window")
+        expect(response.body).to include("Post", "Outcome 1", "Outcome 4", "market[video]")
+        expect(response.body).to include('class="is-composer"')
       end
 
-      it "says what happens when the freeze point is left at 0" do
+      it "shows the fixed betting window instead of asking for one" do
         get new_studio_market_path
 
-        expect(response.body).to include("Leave it at 0 and the clip stops at its halfway point.")
+        expect(response.body).to include("10 min")
+        expect(response.body).not_to include("market[betting_window_minutes]")
+      end
+    end
+
+    describe "POST /studio/markets/preview" do
+      it "renders the card viewers will see without saving anything" do
+        expect { post preview_studio_markets_path, params: market_params }.not_to change(Market, :count)
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("Will she stick the landing?", "Sticks it", "Wipes out", "@StuntLab asks", "bet-pad--2")
+        expect(response.body).not_to include("Winner")
+      end
+
+      it "needs at least two outcomes" do
+        params = market_params.deep_merge(market: { outcomes_attributes: { "1" => { label: "" } } })
+
+        post preview_studio_markets_path, params: params
+
+        expect(response).to have_http_status(:unprocessable_entity)
       end
     end
 
@@ -101,12 +129,30 @@ RSpec.describe "Studio markets" do
           expect { post studio_markets_path, params: market_params }.to change(Market, :count).by(1)
 
           market = creator.created_markets.sole
-          expect(market).to have_attributes(question: "Will she stick the landing?", freeze_at: 4.5, locks_at: 15.minutes.from_now)
+          expect(market).to have_attributes(question: "Will she stick the landing?", freeze_at: 4.5, locks_at: 10.minutes.from_now)
           expect(market.outcomes.map(&:label)).to eq([ "Sticks it", "Wipes out" ])
           expect(market.sealed_winner.label).to eq("Wipes out")
           expect(response).to redirect_to(studio_markets_path)
-          expect(flash[:notice]).to eq("Your market is live! Betting closes 15 minutes from now.")
+          expect(flash[:notice]).to be_nil
         end
+      end
+
+      it "ignores a betting window sent by the client" do
+        freeze_time do
+          post studio_markets_path, params: market_params.deep_merge(market: { betting_window_minutes: "4320" })
+
+          expect(creator.created_markets.sole.locks_at).to eq(10.minutes.from_now)
+        end
+      end
+
+      it "publishes an uploaded clip" do
+        params = market_params.deep_merge(market: { video_url: "", video: fixture_file_upload("clip.mp4", "video/mp4") })
+
+        expect { post studio_markets_path, params: }.to change(Market, :count).by(1)
+
+        market = creator.created_markets.sole
+        expect(market.video).to be_attached
+        expect(market.video_url).to start_with("/rails/active_storage/blobs/")
       end
 
       it "seals the answer by field number, even when an earlier field was left blank" do
@@ -128,7 +174,7 @@ RSpec.describe "Studio markets" do
 
         expect { post studio_markets_path, params: }.not_to change(Market, :count)
         expect(response).to have_http_status(:unprocessable_entity)
-        expect(response.body).to include("Clip URL must be an http(s) link to a video file",
+        expect(response.body).to include("Clip must be an http(s) link to a video file",
                                           "Outcomes must have between 2 and 4 options (you have 1)")
         expect(response.body.scan("market[outcomes_attributes]").size).to be >= 4
       end
@@ -147,7 +193,7 @@ RSpec.describe "Studio markets" do
 
         expect(response).to redirect_to(studio_markets_path)
         expect(response).to have_http_status(:see_other)
-        expect(flash[:notice]).to eq("Betting is locked on “Will it land?”. Declare the result once the play is over.")
+        expect(flash[:notice]).to be_nil
         expect(market.reload).to be_locked
       end
 
@@ -162,7 +208,7 @@ RSpec.describe "Studio markets" do
         patch lock_studio_market_path(market)
         patch resolve_studio_market_path(market), params: { winning_outcome_id: outcome(market, "Lands it").id }
 
-        expect(flash[:notice]).to eq("Result declared: Lands it. Payouts sent!")
+        expect(market.reload).to have_attributes(status: "resolved", winning_outcome: outcome(market, "Lands it"))
         expect(User.find_by!(username: "alice").balance).to eq(1_090)
         expect(creator.reload.balance).to eq(5)
       end
@@ -202,7 +248,7 @@ RSpec.describe "Studio markets" do
 
               patch resolve_studio_market_path(market), params: { winning_outcome_id: outcome(market, "Lands it").id }
 
-              expect(flash[:notice]).to eq("Result declared: Lands it. Payouts sent!")
+              expect(market.reload).to have_attributes(status: "resolved", winning_outcome: outcome(market, "Lands it"))
               expect(market.reload).to have_attributes(status: "resolved", winning_outcome: outcome(market, "Lands it"))
               expect(User.find_by!(username: "alice").balance).to eq(1_090)
               expect(User.find_by!(username: "bob").balance).to eq(900)
@@ -215,7 +261,7 @@ RSpec.describe "Studio markets" do
       it "cancels and refunds" do
         patch cancel_studio_market_path(market)
 
-        expect(flash[:notice]).to eq("“Will it land?” was cancelled and every stake was refunded.")
+        expect(flash[:notice]).to be_nil
         expect(User.find_by!(username: "bob").balance).to eq(1_000)
       end
 

@@ -30,3 +30,6 @@
 # Test artifacts
 /coverage/
 rerun.txt
+
+/storage/*
+!/storage/.keep

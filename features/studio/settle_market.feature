@@ -11,14 +11,13 @@ Feature: Lock and settle a market
 
   Scenario: Locking betting right before the play
     When I lock betting on "Will the trick land?" from my studio
-    Then I should see "Betting is locked on “Will the trick land?”"
-    And my studio should list "Will the trick land?" as "Locked"
+    Then my studio should list "Will the trick land?" as "Locked"
     And "Will the trick land?" should no longer accept predictions
 
   Scenario: Declaring the result pays the winners straight away
     Given I have locked betting on "Will the trick land?"
     When I declare "Lands" as the result of "Will the trick land?"
-    Then I should see "Result declared: Lands. Payouts sent!"
+    Then my studio should list "Will the trick land?" as "Settled"
     And "alice" should have 1,090 credits
     And "bob" should have 900 credits
     And my balance should be 1,005 credits
@@ -36,8 +35,7 @@ Feature: Lock and settle a market
 
   Scenario: Cancelling a market refunds everyone
     When I cancel "Will the trick land?" from my studio
-    Then I should see "“Will the trick land?” was cancelled and every stake was refunded."
-    And "alice" should have 1,000 credits
+    Then "alice" should have 1,000 credits
     And "bob" should have 1,000 credits
     And my studio should list "Will the trick land?" as "Cancelled"
 
