@@ -23,6 +23,30 @@ Feature: Browse the clip feed
     When I go to the feed
     Then I should see "Closing sooner?" before "Closing later?"
 
+  Scenario: A live market takes priority over a result for the exact same clip
+    Given "StuntLab" posted "Older kickflip result?" with outcomes "Lands it" and "Bails"
+    And "Older kickflip result?" has been settled as "Lands it"
+    And "StuntLab" posted "Live kickflip prediction?" with outcomes "Lands it" and "Bails"
+    And "Live kickflip prediction?" uses the exact same clip URL as "Older kickflip result?"
+    And "StuntLab" posted "A different clip?" with outcomes "Yes" and "No"
+    When I go to the feed
+    Then the market "Live kickflip prediction?" should be marked "Live"
+    And I should not see "Older kickflip result?"
+    And I should see "A different clip?"
+    And the clip used by "Live kickflip prediction?" should appear exactly once in the feed
+
+  Scenario: Focusing an older prediction still shows its clip only once
+    Given I am signed in as "alice"
+    And "StuntLab" posted "My older kickflip prediction?" with outcomes "Lands it" and "Bails"
+    And I have predicted "Lands it" with 10 credits on "My older kickflip prediction?"
+    And "My older kickflip prediction?" has been settled as "Lands it"
+    And "StuntLab" posted "New kickflip prediction?" with outcomes "Lands it" and "Bails"
+    And "New kickflip prediction?" uses the exact same clip URL as "My older kickflip prediction?"
+    When I go to the feed focused on "My older kickflip prediction?"
+    Then the market "My older kickflip prediction?" should be marked "Settled"
+    And I should not see "New kickflip prediction?"
+    And the clip used by "My older kickflip prediction?" should appear exactly once in the feed
+
   Scenario: Betting closes on its own when the window ends
     Given "StuntLab" posted "Will the buzzer beater go in?" that locks in 1 minute
     When 2 minutes pass

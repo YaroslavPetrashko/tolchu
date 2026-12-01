@@ -1,0 +1,11 @@
+:root {
+  --bg: #12171b;
+  --surface: #20292f;
+  --text: #edf3f4;
+  --accent: #89d5de;
+  color-scheme: dark;
+}
+
+body { background: var(--bg); color: var(--text); }
+#error-description { fill: var(--accent); }
+#error-id { fill: var(--surface); }

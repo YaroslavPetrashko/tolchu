@@ -1,55 +1,153 @@
 <%# locals: (market:) %>
-<% phase = market.phase %>
+<% server_now = Time.current %>
+<% phase = market.phase(server_now) %>
 <% sealed = market.outcomes.any?(&:sealed_winner?) %>
-<%= tag.article id: dom_id(market, :studio), class: [ "studio-card", "studio-card--#{phase}", ("is-fresh" if flash[:fresh] == market.id) ] do %>
+<% interactive_resolve = phase == :locked && !sealed %>
+<% controllers = [ "studio-preview" ] %>
+<% controllers << "countdown" if phase == :open %>
+<% controllers << "studio-resolve" if interactive_resolve %>
+<% card_data = {
+     controller: controllers.join(" "),
+     studio_preview_src_value: market.video_url,
+     studio_preview_freeze_at_value: market.freeze_at.to_f
+   } %>
+<% if phase == :open %>
+  <% card_data.merge!(
+       countdown_live_value: true,
+       countdown_locks_at_value: market.locks_at.iso8601(3),
+       countdown_opens_at_value: market.created_at.iso8601,
+       countdown_server_now_value: server_now.iso8601(3)
+     ) %>
+<% end %>
+<%= tag.article id: dom_id(market, :studio),
+      class: [ "studio-card", "studio-card--#{phase}", ("studio-card--sealed" if sealed) ],
+      data: card_data do %>
+  <div class="studio-card__summary">
   <header class="studio-card__header">
-    <%= phase_badge(market) %>
     <h2 class="studio-card__question"><%= link_to market.question, market_path(market) %></h2>
+    <%= phase_badge(market) %>
   </header>
 
-  <p class="studio-card__meta">
-    <%= credits(market.total_pool) %> pool · <%= pluralize(market.bets_count, "prediction") %> · <%= lock_status_text(market) %>
-  </p>
+  <div class="studio-card__meta">
+    <span><strong><%= credit_amount(market.total_pool) %></strong> in pool</span>
+    <span><%= pluralize(market.bets_count, "prediction") %></span>
+    <% if phase == :open %>
+      <span data-countdown-target="label"><%= lock_status_text(market, now: server_now) %></span>
+    <% elsif phase == :locked %>
+      <span><%= lock_status_text(market, now: server_now) %></span>
+    <% end %>
+    <button type="button" class="studio-preview__toggle"
+            aria-expanded="false"
+            aria-controls="<%= dom_id(market, :preview) %>"
+            data-studio-preview-target="toggle"
+            data-action="studio-preview#toggle">
+      <%= ui_icon(:film, width: 15, height: 15) %>
+      <span data-studio-preview-target="toggleLabel">Preview clip</span>
+    </button>
+  </div>
 
+  <div id="<%= dom_id(market, :preview) %>" class="studio-preview__drawer" data-studio-preview-target="drawer" hidden>
+    <div class="studio-preview__frame">
+      <video class="studio-preview__video" muted playsinline preload="metadata"
+             data-studio-preview-target="video"
+             data-action="loadedmetadata->studio-preview#loaded play->studio-preview#syncPlayback pause->studio-preview#syncPlayback ended->studio-preview#syncPlayback error->studio-preview#handleError"
+             aria-label="Preview clip for: <%= market.question %>"></video>
+      <p class="studio-preview__fallback muted" data-studio-preview-target="fallback" hidden>
+        Clip preview couldn’t load from this link. <%= link_to "Open clip page", market_path(market) %>
+      </p>
+    </div>
+    <div class="studio-preview__bar">
+      <button type="button" class="studio-preview__btn" data-studio-preview-target="playBtn" data-playing="false"
+              data-action="studio-preview#togglePlay" aria-label="Play clip">
+        <%= ui_icon(:play, width: 16, height: 16, class: "studio-preview__icon-play") %>
+        <%= ui_icon(:pause, width: 16, height: 16, class: "studio-preview__icon-pause") %>
+      </button>
+      <button type="button" class="studio-preview__btn" data-studio-preview-target="muteBtn"
+              data-action="studio-preview#toggleMute" aria-label="Unmute clip" aria-pressed="false">
+        <%= ui_icon(:"sound-off", width: 16, height: 16, class: "studio-preview__icon-muted") %>
+        <%= ui_icon(:"sound-on", width: 16, height: 16, class: "studio-preview__icon-sound") %>
+      </button>
+      <span class="studio-preview__freeze muted" data-studio-preview-target="freezeLabel">
+        <%= market.freeze_at.positive? ? "Freeze at #{format('%g', market.freeze_at.to_f)}s" : "Halfway freeze" %>
+      </span>
+    </div>
+  </div>
+
+  </div>
   <ul class="studio-card__outcomes" role="list">
     <% market.outcomes.each do |outcome| %>
       <li class="<%= "is-winner" if outcome.winner? %>">
-        <span><%= outcome.label %><%= " ✓" if outcome.winner? %></span>
-        <span class="muted"><%= credits(outcome.pool) %> (<%= percent(outcome.share_of_pool) %>)</span>
+        <span class="studio-outcome__bar" style="width: <%= percent(outcome.share_of_pool) %>" aria-hidden="true"></span>
+        <% row_body = capture do %>
+          <span class="studio-outcome__main">
+            <span class="studio-outcome__label"><%= outcome.label %></span>
+            <% if outcome.winner? %>
+              <span class="studio-outcome__winner"><%= ui_icon(:check, width: 15, height: 15) %><span class="visually-hidden"> (winner)</span></span>
+            <% end %>
+            <% if outcome.sealed_winner? && !market.settled? %>
+              <span class="studio-outcome__sealed"><%= ui_icon(:lock, width: 13, height: 13) %> Sealed answer</span>
+            <% end %>
+          </span>
+          <span class="studio-outcome__stats">
+            <span><%= credit_amount(outcome.pool) %></span>
+            <span class="studio-outcome__share"><%= percent(outcome.share_of_pool) %></span>
+          </span>
+        <% end %>
+        <% if interactive_resolve %>
+          <button type="button" class="studio-outcome__pick"
+                  data-studio-resolve-target="option"
+                  data-outcome-id="<%= outcome.id %>"
+                  data-action="studio-resolve#pick"
+                  aria-pressed="false">
+            <%= row_body %>
+          </button>
+        <% else %>
+          <div class="studio-outcome__row">
+            <%= row_body %>
+          </div>
+        <% end %>
       </li>
     <% end %>
   </ul>
 
+  <div class="studio-card__footer">
   <% case phase %>
   <% when :open %>
+    <% if sealed %>
+      <p class="studio-card__note muted"><%= ui_icon(:lock, width: 14, height: 14) %> The sealed result settles automatically when betting closes.</p>
+    <% end %>
     <div class="studio-card__actions">
-      <%= button_to "Lock betting now", lock_studio_market_path(market), method: :patch, class: "btn btn--primary" %>
-      <%= button_to "Cancel market", cancel_studio_market_path(market), method: :patch, class: "btn btn--ghost",
+      <%= button_to "Lock betting now", lock_studio_market_path(market), method: :patch, class: "btn btn--surface" %>
+      <%= button_to "Cancel market", cancel_studio_market_path(market), method: :patch, class: "btn btn--ghost studio-btn--danger",
                     form: { data: { turbo_confirm: "Cancel this market and refund every stake?" } } %>
     </div>
   <% when :locked %>
-    <% unless sealed %>
+    <% if sealed %>
+      <p class="studio-card__note muted"><%= ui_icon(:lock, width: 14, height: 14) %> The sealed result settles automatically when betting closes.</p>
+    <% else %>
       <%= form_with url: resolve_studio_market_path(market), method: :patch, class: "resolve-form" do |form| %>
         <%= form.label :winning_outcome_id, "What happened?", for: dom_id(market, :winning_outcome) %>
         <div class="resolve-form__row">
           <%= form.select :winning_outcome_id, market.outcomes.map { |outcome| [ outcome.label, outcome.id ] },
-                          { include_blank: "Pick the result…" }, id: dom_id(market, :winning_outcome), required: true %>
-          <%= form.submit "Declare result", class: "btn btn--primary" %>
+                          { include_blank: "Pick the result…" }, id: dom_id(market, :winning_outcome), required: true,
+                          data: { studio_resolve_target: "select", action: "change->studio-resolve#sync" } %>
+          <%= form.submit "Declare result", class: "btn btn--primary", data: { turbo_submits_with: "Declaring…" } %>
         </div>
       <% end %>
     <% end %>
     <div class="studio-card__actions">
-      <%= button_to "Cancel market", cancel_studio_market_path(market), method: :patch, class: "btn btn--ghost",
+      <%= button_to "Cancel market", cancel_studio_market_path(market), method: :patch, class: "btn btn--ghost studio-btn--danger",
                     form: { data: { turbo_confirm: "Cancel this market and refund every stake?" } } %>
     </div>
   <% when :resolved %>
     <dl class="settlement">
       <div><dt>Result</dt><dd><%= market.winning_outcome.label %><%= " (no contest, refunded)" if market.refunded? %></dd></div>
-      <div><dt>House fee</dt><dd><%= credits(market.house_take) %></dd></div>
-      <div><dt>Your reward</dt><dd><%= credits(market.creator_reward) %></dd></div>
+      <div><dt>House fee</dt><dd><%= credit_amount(market.house_take) %></dd></div>
+      <div><dt>Your reward</dt><dd><%= credit_amount(@creator_rewards.fetch(market.id, 0)) %></dd></div>
       <div><dt>Contest score</dt><dd><%= percent(market.contest_score) %></dd></div>
     </dl>
   <% when :cancelled %>
-    <p class="muted">Cancelled. Every stake was refunded.</p>
+    <p class="studio-card__note muted">Cancelled. Every stake was refunded.</p>
   <% end %>
+  </div>
 <% end %>

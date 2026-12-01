@@ -6,9 +6,13 @@ class ApplicationController < ActionController::Base
 
   before_action :resume_session
 
-  helper_method :session_strip
+  helper_method :session_strip, :wallet_snapshot
 
   private
+    def wallet_snapshot
+      @wallet_snapshot ||= Current.user.wallet.snapshot
+    end
+
     def session_strip
       return unless Current.session
 

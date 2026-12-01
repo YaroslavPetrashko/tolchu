@@ -22,7 +22,7 @@ RSpec.describe "Bets" do
     it "places the bet and returns to the card on the feed" do
       place
 
-      expect(response).to redirect_to(root_path(anchor: "market_#{market.id}"))
+      expect(response).to redirect_to(root_path(focus: market.id, anchor: "market_#{market.id}"))
       expect(flash.keys).not_to include("bet_error")
       expect(fan.reload.balance).to eq(950)
     end
@@ -35,7 +35,7 @@ RSpec.describe "Bets" do
     it "redirects back with the reason when the bet is rejected" do
       place(stake: 500)
 
-      expect(response).to redirect_to(root_path(anchor: "market_#{market.id}"))
+      expect(response).to redirect_to(root_path(focus: market.id, anchor: "market_#{market.id}"))
       expect(flash[:bet_error]).to eq("Stake must be less than or equal to 100")
       expect(flash[:bet_error_market_id]).to eq(market.id)
       expect(fan.reload.balance).to eq(1_000)
@@ -54,6 +54,8 @@ RSpec.describe "Bets" do
       wallet = Nokogiri::HTML5.fragment(response.body).at_css('turbo-stream[action="replace"][target="wallet-balance"] template #wallet-balance')
       expect(wallet.text).to eq("950")
       expect(wallet["data-wallet-balance-amount-value"]).to eq("950")
+      expect(wallet["data-wallet-balance-revision-value"]).to eq(fan.ledger_entries.maximum(:id).to_s)
+      expect(wallet["data-wallet-balance-owner-value"]).to eq("#{fan.id}:#{fan.sessions.sole.id}")
       expect(response.body).to include(%(<turbo-stream action="replace" target="session-strip">), %(class="session-tile session-tile--pending"))
       expect(response.body).to include(%(title="Lands it">Lands it</button>))
       expect(response.body).not_to include(%(target="flash"))
@@ -100,6 +102,7 @@ RSpec.describe "Bets" do
           wallet = fragment.at_css('turbo-stream[target="wallet-balance"] #wallet-balance')
           form = fragment.at_css("form.bet-pad--live")
           expect(wallet["data-wallet-balance-amount-value"]).to eq("20")
+          expect(wallet["data-wallet-balance-revision-value"]).to eq(fan.ledger_entries.maximum(:id).to_s)
           expect(form["data-bet-pad-max-value"]).to eq("50")
           expect(form.at_css('input[name="stake"]')["max"]).to eq("50")
           expect(fan.reload.balance).to eq(20)
@@ -132,22 +135,23 @@ RSpec.describe "Bets" do
       20.times { place }
     end
 
-    it "redirects the 21st bet in a minute back with an alert and doesn't run it" do
+    it "redirects the 21st bet in a minute back with a card error and doesn't run it" do
       expect(Betting::PlaceBet).not_to receive(:call)
 
       place
 
-      expect(response).to redirect_to(root_path(anchor: "market_#{market.id}"))
-      expect(flash[:alert]).to eq(too_fast)
+      expect(response).to redirect_to(root_path(focus: market.id, anchor: "market_#{market.id}"))
+      expect(flash[:bet_error]).to eq(too_fast)
+      expect(flash[:bet_error_market_id]).to eq(market.id)
     end
 
-    it "answers a Turbo request with 429 and the message in the flash area" do
+    it "answers a Turbo request with 429 and the message on the card" do
       expect(Betting::PlaceBet).not_to receive(:call)
 
       place(format: :turbo_stream)
 
       expect(response).to have_http_status(:too_many_requests)
-      expect(response.body).to include('target="flash"').and include("placing bets too fast")
+      expect(response.body).to include(%(target="bet_hint_market_#{market.id}")).and include("placing bets too fast")
     end
 
     it "doesn't slow down another user" do

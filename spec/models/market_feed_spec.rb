@@ -56,4 +56,46 @@ RSpec.describe MarketFeed do
     market = create(:market)
     expect(described_class.new.bet_for(market)).to be_nil
   end
+
+  it "shows a shared clip only once, using the open market that closes soonest" do
+    later = create(:market, locks_at: 2.hours.from_now)
+    sooner = create(:market, :legacy_duplicate, video_url: later.video_url, locks_at: 5.minutes.from_now)
+    different = create(:market, locks_at: 3.hours.from_now)
+
+    expect(described_class.new.markets).to eq([ sooner, different ])
+  end
+
+  it "keeps an open prediction ahead of locked and resolved copies of the clip" do
+    open_market = create(:market)
+    create(:market, :legacy_duplicate, :locked, video_url: open_market.video_url)
+    resolved = create(:market, :legacy_duplicate, :locked, video_url: open_market.video_url)
+    Markets::Resolve.call(market: resolved, winning_outcome_id: resolved.outcomes.first.id)
+
+    expect(described_class.new.markets).to eq([ open_market ])
+    expect(resolved.reload).to be_resolved
+  end
+
+  it "focuses a previous prediction without repeating the clip's open market" do
+    open_market = create(:market)
+    previous = create(:market, :legacy_duplicate, video_url: open_market.video_url)
+    bet = place_bet(user: viewer, market: previous, outcome: "Lands it", stake: 10)
+    Markets::Lock.call(market: previous)
+    Markets::Resolve.call(market: previous.reload, winning_outcome_id: previous.outcomes.first.id)
+
+    feed = described_class.new(viewer:, focus_id: previous.id)
+
+    expect(feed.markets).to eq([ previous ])
+    expect(feed.bet_for(previous)).to eq(bet.reload)
+    expect(viewer.bets.find(bet.id)).to be_refunded
+  end
+
+  it "uses the newest result when resolved markets share a clip" do
+    older = create(:market, :locked)
+    newer = create(:market, :legacy_duplicate, :locked, video_url: older.video_url)
+    [ older, newer ].each do |market|
+      Markets::Resolve.call(market:, winning_outcome_id: market.outcomes.first.id)
+    end
+
+    expect(described_class.new.markets).to eq([ newer ])
+  end
 end

@@ -1,3 +1,5 @@
 <%# locals: (user:) %>
-<%= tag.span user.balance.to_fs(:delimited), id: "wallet-balance",
-      data: { controller: "wallet-balance", wallet_balance_amount_value: user.balance } %>
+<% snapshot = wallet_snapshot %>
+<%= tag.span snapshot.fetch(:amount).to_fs(:delimited), id: "wallet-balance",
+      data: { controller: "wallet-balance", wallet_balance_amount_value: snapshot.fetch(:amount),
+              wallet_balance_revision_value: snapshot.fetch(:revision), wallet_balance_owner_value: "#{user.id}:#{Current.session.id}" } %>

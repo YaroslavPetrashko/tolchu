@@ -1,6 +1,6 @@
 Feature: Track my credits and predictions
   As a bettor
-  I want one place that shows my balance, my open predictions, and every credit movement
+  I want one place that shows my balance, my open predictions, and their returns
   So that I always know how I'm doing
 
   Background:
@@ -19,12 +19,11 @@ Feature: Track my credits and predictions
     And I should see my prediction on "Will the free throw go in?" marked "Won +90"
     And I should see "1,050 credits"
 
-  Scenario: Every credit movement is logged
+  Scenario: A refunded prediction has one clear receipt
     Given I have predicted "Lands it" with 40 credits on "Will he land the kickflip?"
     And "Will he land the kickflip?" has been cancelled
     When I go to my wallet
-    Then my activity should include "Prediction on “Will he land the kickflip?”" for -40 credits
-    And my activity should include "Refund for “Will he land the kickflip?”" for +40 credits
+    Then my receipt on "Will he land the kickflip?" should show 40 credits staked and 40 credits returned
     And I should see my prediction on "Will he land the kickflip?" marked "Refunded"
 
   Scenario: Getting to my wallet from the menu

@@ -6,6 +6,13 @@ module ApplicationHelper
     "#{amount.to_i.to_fs(:delimited)} #{amount.to_i.abs == 1 ? 'credit' : 'credits'}"
   end
 
+  def credit_amount(amount, signed: false)
+    number = signed ? signed_credits(amount) : amount.to_i.to_fs(:delimited)
+    tag.span(class: "credit-amount") do
+      safe_join([ number, " ", ui_icon(:credits), tag.span(amount.to_i.abs == 1 ? "credit" : "credits", class: "visually-hidden") ])
+    end
+  end
+
   def signed_credits(amount)
     return "0" if amount.to_i.zero?
 

@@ -1,0 +1,27 @@
+.clip-playback {
+  position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%;
+  display: grid; place-content: center; justify-items: center; gap: 12px;
+  padding: 20px; border: 0; border-radius: inherit; color: var(--text); background: transparent;
+  cursor: pointer; touch-action: manipulation;
+}
+.clip-playback__symbol, .clip-sound {
+  display: grid; place-items: center; border: 1px solid var(--border);
+  background: rgb(0 0 0 / 0.55); color: var(--text); border-radius: 50%;
+}
+.clip-playback__symbol { width: 56px; height: 56px; opacity: 0; transition: opacity 150ms ease; }
+.clip-playback[data-playback-state="replay"] .clip-playback__symbol,
+.clip-playback.is-active .clip-playback__symbol { opacity: 1; }
+.clip-playback .clip-player-icon, .clip-sound .clip-player-icon { display: none; }
+.clip-playback[data-playback-state="play"] .clip-player-icon--play,
+.clip-playback[data-playback-state="pause"] .clip-player-icon--pause,
+.clip-playback[data-playback-state="replay"] .clip-player-icon--replay,
+.clip-sound[aria-pressed="false"] .clip-player-icon--muted,
+.clip-sound[aria-pressed="true"] .clip-player-icon--sound { display: block; }
+.clip-sound { width: 44px; height: 44px; cursor: pointer; touch-action: manipulation; }
+.clip-card .clip-card__controls { z-index: 3; }
+.clip-card .clip-card__caption { z-index: 2; }
+.clip-playback:focus-visible, .clip-sound:focus-visible { outline: 3px solid var(--text); outline-offset: -4px; }
+@supports (backdrop-filter: blur(8px)) {
+  .clip-playback__symbol, .clip-sound { background: rgb(0 0 0 / 0.35); backdrop-filter: blur(8px); }
+}
+@media (prefers-reduced-motion: reduce) { .clip-playback__symbol { transition: none; } }

@@ -18,6 +18,8 @@ class Bet < ApplicationRecord
   validate :creator_cannot_bet_on_own_market, on: :create
   validate :market_must_be_accepting_bets, on: :create
 
+  after_save_commit :broadcast_market_update, if: -> { saved_change_to_stake? || saved_change_to_outcome_id? }
+
   # Records the result of a bet without re-running the placement validations,
   # so a bet made under older limits can still be paid or refunded.
   def settle!(status:, payout:)
@@ -30,6 +32,10 @@ class Bet < ApplicationRecord
   end
 
   private
+    def broadcast_market_update
+      MarketUpdatesChannel.broadcast(market_id)
+    end
+
     def one_prediction_per_market
       return unless user && market && Bet.exists?(user:, market:)
 

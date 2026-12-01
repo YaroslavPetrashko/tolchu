@@ -1,6 +1,6 @@
 class BetsController < ApplicationController
   before_action :set_market
-  rate_limit to: 20, within: 1.minute, only: :create, by: -> { Current.user.id }, with: :too_many_bets
+  rate_limit to: 20, within: 1.minute, only: %i[create update], by: -> { Current.user.id }, with: :too_many_bets
 
   def create
     respond_to_bet Betting::PlaceBet.call(user: Current.user, market: @market, outcome_id: params[:outcome_id], stake: stake_param)
@@ -34,10 +34,10 @@ class BetsController < ApplicationController
       message = "You're placing bets too fast. Wait a minute and try again."
       respond_to do |format|
         format.turbo_stream do
-          flash.now[:alert] = message
-          render turbo_stream: turbo_stream.update("flash", partial: "layouts/flash"), status: :too_many_requests
+          render turbo_stream: turbo_stream.replace(helpers.dom_id(@market, :bet_hint), partial: "markets/bet_hint",
+                                                    locals: { market: @market, message: }), status: :too_many_requests
         end
-        format.html { redirect_to return_path, alert: message }
+        format.html { redirect_to return_path, flash: { bet_error: message, bet_error_market_id: @market.id } }
       end
     end
 
@@ -51,6 +51,7 @@ class BetsController < ApplicationController
 
     def render_card_update(bet)
       market = Market.includes(:creator, :outcomes, :winning_outcome).find(@market.id)
+      bet.reload
       user = Current.user.reload
       render turbo_stream: [
         turbo_stream.replace(market, partial: "markets/market", locals: { market:, viewer_bet: bet, context: return_context }),
@@ -64,6 +65,6 @@ class BetsController < ApplicationController
     end
 
     def return_path
-      return_context == "feed" ? root_path(anchor: helpers.dom_id(@market)) : market_path(@market)
+      return_context == "feed" ? root_path(focus: @market.id, anchor: helpers.dom_id(@market)) : market_path(@market)
     end
 end

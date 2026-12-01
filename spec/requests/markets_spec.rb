@@ -23,6 +23,7 @@ RSpec.describe "Markets" do
       get root_path
 
       expect(response.body).to include("Place bet", %(name="outcome_id"), %(name="stake"), %(value="feed"))
+      expect(Nokogiri::HTML5.fragment(response.body).at_css("#session-strip .session-bar__net")).to be_nil
     end
 
     it "lays the outcomes out on the bet pad with the default stake and what it would win" do
@@ -44,6 +45,7 @@ RSpec.describe "Markets" do
       get root_path
 
       expect(response.body).to include(%(id="session-strip"), "session-tile--pending", "Will he land the kickflip?: Pending")
+      expect(Nokogiri::HTML5.fragment(response.body).at_css("#session-strip .session-bar__net")).to be_nil
 
       card = Nokogiri::HTML5.fragment(response.body).at_css("#session-strip .session-card")
       expect(card["class"]).to eq("session-card session-card--pending")
@@ -52,6 +54,36 @@ RSpec.describe "Markets" do
       expect(card.at_css(".session-card__question").text).to eq("Will he land the kickflip?")
       expect(card.at_css(".session-card__pick").text.squish).to match(/\AYour pick: (Lands it|Bails) · ◎ \d+\z/)
       expect(response.body).to include(%(href="/?focus=#{market.id}"))
+    end
+
+    it "keeps refunded session markers without showing a zero net result" do
+      fan = create(:user)
+      sign_in_as fan
+      place_bet(user: fan, market:, outcome: "Bails", stake: 20)
+      expect(Markets::Cancel.call(market:)).to be_success
+
+      get root_path
+
+      page = Nokogiri::HTML5.fragment(response.body)
+      expect(page.at_css("#session-strip .session-tile--refunded")).to be_present
+      expect(page.at_css("#session-strip .session-bar__net")).to be_nil
+    end
+
+    { "Lands it" => [ "Session +18", "amount--up" ], "Bails" => [ "Session −20", "amount--down" ] }.each do |winner, (text, css_class)|
+      it "shows a nonzero session result when #{winner} wins" do
+        fan = create(:user)
+        sign_in_as fan
+        place_bet(user: fan, market:, outcome: "Lands it", stake: 20)
+        place_bet(user: create(:user), market:, outcome: "Bails", stake: 20)
+        expect(Markets::Lock.call(market:)).to be_success
+        expect(Markets::Resolve.call(market: market.reload, winning_outcome_id: outcome(market, winner).id)).to be_success
+
+        get root_path
+
+        result = Nokogiri::HTML5.fragment(response.body).at_css("#session-strip .session-bar__net")
+        expect(result.text).to eq(text)
+        expect(result["class"]).to include(css_class)
+      end
     end
 
     it "brings a tapped session tile's clip to the top of the feed and marks its tile" do
@@ -82,44 +114,43 @@ RSpec.describe "Markets" do
       expect(response.body).to include(%(id="session-strip"), %(class="session-bar__net" href="/session/new">Sign in</a>))
     end
 
-    it "tucks balance and navigation into a pull-up menu" do
+    it "shows balance and persistent navigation outside the account menu" do
       sign_in_as create(:user, balance: 1_000)
       get root_path
 
-      expect(response.body).to include("account-sheet__handle")
+      expect(response.body).to include("app-nav", "app-brand__time")
+      expect(response.body).not_to include('class="app-header"')
       expect(Nokogiri::HTML5.fragment(response.body).at_css("#wallet-balance").text).to eq("1,000")
       expect(response.body).to include(%(href="/wallet"), %(href="/studio/markets"), %(href="/how-it-works"), "Sign out")
     end
 
-    it "gives desktop a wordmark, an icon dock and a clip stepper" do
+    it "shares labeled icon navigation and provides a clip stepper" do
       sign_in_as create(:user)
       get root_path
 
       page = Nokogiri::HTML5.fragment(response.body)
-      expect(page.at_css("a.desk-mark")["aria-label"]).to eq("Tolchu")
-      expect(page.css("nav.desk-dock .desk-dock__item").map { |item| item["aria-label"] })
-        .to eq([ "Feed", "Wallet", "Post a clip", "Studio", "Account" ])
-      expect(page.css("nav.desk-dock a").map { |link| link["href"] }).to eq([ "/", "/wallet", "/studio/markets/new", "/studio/markets" ])
+      expect(page.at_css("a.app-brand")["aria-label"]).to eq("Tolchu home")
+      expect(page.css(".app-nav a.app-nav__item").map { |item| item.text.strip }).to eq([ "Watch", "Wallet", "Create", "Studio" ])
+      expect(page.css(".app-nav a.app-nav__item svg").size).to eq(4)
+      expect(page.css(".app-nav a.app-nav__item").map { |link| link["href"] }).to eq([ "/", "/wallet", "/studio/markets/new", "/studio/markets" ])
       expect(page.css(".feed-step button").map { |button| button["aria-label"] }).to eq([ "Previous clip", "Next clip" ])
-      expect(page.at_css(".desk-dock-zone > button.desk-dock__handle")["aria-label"]).to eq("Show menu")
-      expect(page.at_css(".desk-dock-zone > nav.desk-dock")).to be_present
+      expect(page.at_css('.app-nav a[aria-current="page"]').text.strip).to eq("Watch")
+      expect(page.at_css(".desk-dock-zone")).to be_nil
     end
 
-    it "keeps the dock to the feed and the explainer for guests" do
+    it "offers guests watching, help, and sign in" do
       get root_path
 
       page = Nokogiri::HTML5.fragment(response.body)
-      expect(page.css("nav.desk-dock .desk-dock__item").map { |item| item["aria-label"] }).to eq([ "Feed", "How it works" ])
+      expect(page.css(".app-nav a.app-nav__item").map { |item| item.text.strip }).to eq([ "Watch", "How it works", "Sign in" ])
     end
 
-    it "marks the menu links the dock already covers, leaving the rest for the account button" do
+    it "keeps account actions separate from main navigation" do
       sign_in_as create(:user)
       get root_path
 
-      links = Nokogiri::HTML5.fragment(response.body).css(".account-sheet__links li")
-      expect(links.select { |item| item["class"] == "account-sheet__docked" }.map { |item| item.text.strip })
-        .to eq([ "Feed", "Wallet", "Post a clip", "Studio" ])
-      expect(links.reject { |item| item["class"] }.map { |item| item.text.strip }).to eq([ "How it works", "Sign out" ])
+      links = Nokogiri::HTML5.fragment(response.body).css(".account-menu__links li")
+      expect(links.map { |item| item.text.strip }).to eq([ "How it works", "Sign out" ])
     end
 
     it "flags questions longer than 70 characters so desktop can set them smaller" do
@@ -137,7 +168,7 @@ RSpec.describe "Markets" do
     it "offers guests sign in, sign up and the explainer in the menu" do
       get root_path
 
-      expect(response.body).to include("account-sheet__panel", %(href="/registration/new"), %(href="/how-it-works"))
+      expect(response.body).to include("account-menu", %(href="/registration/new"), %(href="/how-it-works"))
     end
 
     it "drains a ring around the bet button as the lock approaches" do

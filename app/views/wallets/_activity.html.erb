@@ -1,0 +1,40 @@
+<% bet = entry.bet %>
+<li id="<%= dom_id(bet || entry) %>" class="ledger__entry <%= "ledger__entry--#{bet.status}" if bet %>">
+  <% if bet %>
+    <div class="ledger__heading">
+      <h3 class="ledger__title"><span class="ledger__status visually-hidden"><%= bet.status.humanize %></span><% if bet.won? || bet.lost? || bet.refunded? %><%= ui_icon(bet.won? ? :check : (bet.lost? ? :close : :replay)) %><% end %><%= link_to entry.market.question, market_path(entry.market), class: "ledger__description" %></h3>
+    </div>
+    <div class="ledger__receipt">
+      <div class="ledger__call">
+        <span class="ledger__label">Your call</span>
+        <strong><%= bet.outcome.label %></strong>
+        <span class="ledger__note"><%= credit_amount(bet.stake) %> staked</span>
+      </div>
+      <span class="ledger__connector" aria-hidden="true">→</span>
+      <div class="ledger__return">
+        <span class="ledger__label"><%= bet.pending? ? "Result" : "Returned to wallet" %></span>
+        <strong><%= bet.pending? ? "Awaiting result" : credit_amount(bet.payout || 0) %></strong>
+        <span class="ledger__note"><%= { "pending" => "Stake committed", "won" => "Stake + winnings", "lost" => "No payout", "refunded" => "Stake refunded" }.fetch(bet.status) %></span>
+      </div>
+      <div class="ledger__net">
+        <% if bet.pending? %>
+          <span class="ledger__label">In play</span>
+          <strong><%= credit_amount(bet.stake) %></strong>
+        <% else %>
+          <span class="ledger__label">Net <%= bet.net.to_i.positive? ? "profit" : (bet.net.to_i.negative? ? "loss" : "result") %></span>
+          <strong class="<%= "amount--up" if bet.net.to_i.positive? %> <%= "amount--down" if bet.net.to_i.negative? %>"><%= credit_amount(bet.net.to_i, signed: true) %></strong>
+        <% end %>
+      </div>
+      <div class="ledger__footer">
+        <time datetime="<%= entry.created_at.iso8601 %>"><%= l(entry.created_at, format: :short) %></time>
+        <span>Balance after activity <%= credit_amount(entry.balance_after) %></span>
+      </div>
+    </div>
+  <% else %>
+    <div class="ledger__heading">
+      <h3 class="ledger__title"><%= ui_icon(entry.creator_reward? ? :studio : :credits) %><% if entry.market %><%= link_to entry.description, market_path(entry.market), class: "ledger__description" %><% else %><%= entry.description %><% end %></h3>
+      <strong class="ledger__amount <%= entry.amount.positive? ? "amount--up" : "amount--down" %>"><%= credit_amount(entry.amount, signed: true) %></strong>
+    </div>
+    <div class="ledger__standalone-meta"><time datetime="<%= entry.created_at.iso8601 %>"><%= l(entry.created_at, format: :short) %></time><span class="ledger__balance">Balance <%= credit_amount(entry.balance_after) %></span></div>
+  <% end %>
+</li>

@@ -1,19 +1,77 @@
 <% content_for :title, "Studio" %>
 
-<div class="page">
-  <header class="page-header">
-    <h1>Creator studio</h1>
-  </header>
-
-  <% if @markets.any? %>
-    <div class="studio-list">
-      <%= render partial: "studio/markets/market", collection: @markets, as: :market %>
+<div class="page studio-page">
+  <section class="studio-hero" aria-labelledby="creator-earnings-title">
+    <div class="studio-earnings">
+      <h2 id="creator-earnings-title" class="studio-hero__label">Creator earnings</h2>
+      <p class="studio-hero__figure"><strong id="creator-earnings-total"><span class="studio-hero__amount"><%= credit_amount(@total_creator_rewards) %></span></strong></p>
+      <p class="studio-hero__note muted">
+        Rewards already credited to your wallet.<%= " No creator rewards yet — earn up to half of the 5% house fee when bettors split." if @total_creator_rewards.zero? %>
+      </p>
     </div>
-  <% else %>
-    <section class="empty-state empty-state--inline">
-      <h2>No markets yet</h2>
-      <p>Got a clip where something is about to happen? Turn it into a market.</p>
-      <%= link_to "Create your first market", new_studio_market_path, class: "btn btn--primary" %>
-    </section>
-  <% end %>
+    <dl class="studio-stats">
+      <div class="<%= "is-action" if @studio_counts[:needs_result].positive? %>">
+        <dt>Needs result</dt>
+        <dd><%= @studio_counts[:needs_result] %></dd>
+      </div>
+      <div>
+        <dt>Live</dt>
+        <dd><%= @studio_counts[:live] %></dd>
+      </div>
+      <div>
+        <dt>Settled</dt>
+        <dd><%= @studio_counts[:settled] %></dd>
+      </div>
+      <div>
+        <dt>Total markets</dt>
+        <dd><%= @studio_counts[:total] %></dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="page-section studio-markets" aria-labelledby="markets-heading">
+    <div class="studio-markets__header">
+      <h2 id="markets-heading">Your markets</h2>
+      <nav class="studio-filters" aria-label="Filter markets by phase">
+        <% filters = [ [ "all", "All" ], [ "action", "Needs action" ], [ "live", "Live" ], [ "settled", "Settled" ] ] %>
+        <% filters << [ "cancelled", "Cancelled" ] if @studio_counts[:cancelled].positive? || @phase_filter == "cancelled" %>
+        <% filters.each do |key, label| %>
+          <%= link_to label,
+                studio_markets_path(phase: (key unless key == "all"), anchor: "markets-heading"),
+                class: "studio-filter",
+                aria: { current: ("page" if @phase_filter == key) } %>
+        <% end %>
+      </nav>
+    </div>
+
+    <% if @markets.any? %>
+      <div class="studio-list">
+        <%= render partial: "studio/markets/market", collection: @markets, as: :market %>
+      </div>
+    <% elsif @phase_filter != "all" && @page == 1 %>
+      <section class="empty-state empty-state--inline">
+        <h2>No markets match this filter.</h2>
+        <p>Try another phase or view all your markets.</p>
+        <%= link_to "Show all markets", studio_markets_path(anchor: "markets-heading"), class: "btn btn--ghost" %>
+      </section>
+    <% else %>
+      <section class="empty-state empty-state--inline">
+        <h2><%= @page == 1 ? "No markets yet" : "No markets on this page" %></h2>
+        <% if @page == 1 %>
+          <p>Got a clip where something is about to happen? Turn it into a market.</p>
+        <% else %>
+          <p>Jump back to the start of this list.</p>
+          <%= link_to "Show page 1", studio_markets_path(phase: (@phase_filter unless @phase_filter == "all"), anchor: "markets-heading"), class: "btn btn--ghost" %>
+        <% end %>
+      </section>
+    <% end %>
+
+    <% if @page > 1 || @more_markets %>
+      <% phase_param = (@phase_filter unless @phase_filter == "all") %>
+      <nav class="studio-pagination" aria-label="Studio market pages">
+        <%= link_to "Previous markets", studio_markets_path(page: @page - 1, phase: phase_param, anchor: "markets-heading"), class: "btn btn--ghost" if @page > 1 %>
+        <%= link_to "More markets", studio_markets_path(page: @page + 1, phase: phase_param, anchor: "markets-heading"), class: "btn btn--ghost" if @more_markets %>
+      </nav>
+    <% end %>
+  </section>
 </div>

@@ -4,8 +4,7 @@
     <title><%= content_for?(:title) ? "#{yield(:title)} · Tolchu" : "Tolchu · Know what happens next? Bet on it." %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <meta name="description" content="Watch a short clip, predict what happens next, and win from a shared pool within seconds.">
-    <meta name="theme-color" content="#f1efe8" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#1f1f1d" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#121316">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="application-name" content="Tolchu">
     <meta name="mobile-web-app-capable" content="yes">
@@ -26,7 +25,7 @@
     <% unless content_for?(:immersive) %>
       <div id="flash" class="flash-stack" aria-live="polite"><%= render "layouts/flash" %></div>
     <% end %>
-    <main id="main"><%= yield %></main>
     <%= render "layouts/account_sheet" %>
+    <main id="main" class="app-main"><%= yield %></main>
   </body>
 </html>

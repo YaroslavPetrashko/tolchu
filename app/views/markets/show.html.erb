@@ -12,7 +12,7 @@
       <tbody>
         <% @market.outcomes.each do |outcome| %>
           <tr class="<%= "is-winner" if outcome.winner? %>">
-            <td><%= outcome.label %><%= " ✓" if outcome.winner? %></td>
+            <td><%= outcome.label %><% if outcome.winner? %> <span class="outcome-check"><%= ui_icon(:check, width: 15, height: 15) %><span class="visually-hidden"> (winner)</span></span><% end %></td>
             <td><%= credits(outcome.pool) %></td>
             <td><%= percent(outcome.share_of_pool) %></td>
           </tr>
@@ -39,6 +39,9 @@
       Posted by @<%= @market.creator.username %>.
       Betting <%= @market.accepting_bets? ? "closes" : "closed" %> <time datetime="<%= @market.locks_at.iso8601 %>"><%= l(@market.locks_at, format: :long) %></time>.
       <%= link_to "How payouts work", how_it_works_path %>
+      <% if Current.user&.creator_of?(@market) %>
+        <%= link_to "Manage in Studio", studio_markets_path(anchor: dom_id(@market, :studio)), class: "market-details__studio-link" %>
+      <% end %>
     </p>
   </section>
 </div>

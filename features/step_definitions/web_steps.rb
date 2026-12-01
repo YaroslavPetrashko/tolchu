@@ -11,7 +11,7 @@ When("I press {string}") do |button|
 end
 
 When("I follow {string}") do |link|
-  click_link link
+  click_link link, match: :first
 end
 
 When("I select {string} from {string}") do |option, field|

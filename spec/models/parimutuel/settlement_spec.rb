@@ -80,6 +80,24 @@ RSpec.describe Parimutuel::Settlement do
     expect(settlement.house_take).to eq(3)
   end
 
+  it "keeps pool scanning proportional to the wager count when many bettors win" do
+    [ 100, 200 ].each do |count|
+      wagers = Array.new(count) { |id| wager(id, id.even? ? :a : :b, 10) }
+      visits = 0
+      allow(wagers).to receive(:select).and_wrap_original do |original, &predicate|
+        original.call do |entry|
+          visits += 1
+          predicate.call(entry)
+        end
+      end
+
+      settlement = settle(wagers)
+
+      expect(visits).to be <= count * 8
+      expect(settlement.payouts.values.sum + settlement.creator_reward + settlement.house_take).to eq(count * 10)
+    end
+  end
+
   describe "invariants across random pools" do
     it "never creates or destroys credits and never pays a winner less than their stake" do
       rng = Random.new(4152)

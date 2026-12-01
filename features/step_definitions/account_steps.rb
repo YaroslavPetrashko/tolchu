@@ -53,5 +53,7 @@ end
 
 Then("my wallet should show {string} for {signed_credits} credits") do |description, amount|
   visit wallet_path
-  expect_activity(description, amount)
+  within(find(".ledger__entry", text: description)) do
+    expect(find(".ledger__amount").text(:all)).to eq("#{helpers.signed_credits(amount)} #{amount.abs == 1 ? 'credit' : 'credits'}")
+  end
 end

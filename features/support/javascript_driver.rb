@@ -2,7 +2,7 @@
 # Everything else stays on rack_test and needs no browser.
 Capybara.register_driver :headless_chrome do |app|
   options = Selenium::WebDriver::Chrome::Options.new
-  %w[headless=new autoplay-policy=no-user-gesture-required mute-audio window-size=430,932].each do |argument|
+  %w[headless=new autoplay-policy=no-user-gesture-required mute-audio window-size=430,932 use-fake-device-for-media-stream use-fake-ui-for-media-stream].each do |argument|
     options.add_argument("--#{argument}")
   end
   Capybara::Selenium::Driver.new(app, browser: :chrome, options:)

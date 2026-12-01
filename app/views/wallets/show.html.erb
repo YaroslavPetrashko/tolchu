@@ -1,57 +1,44 @@
 <% content_for :title, "Wallet" %>
 
-<div class="page">
+<div class="page wallet-page">
   <header class="wallet-hero">
+    <div class="wallet-hero__heading">
+      <h1>Wallet</h1>
+    </div>
     <div class="wallet-hero__top">
       <div>
-        <p class="muted">@<%= @user.username %> · Balance</p>
-        <p class="wallet-hero__balance"><%= @user.balance.to_fs(:delimited) %> <span class="wallet-hero__unit">credits</span></p>
+        <p class="muted">Available balance</p>
+        <p class="wallet-hero__balance"><span data-wallet-hero-amount><%= wallet_snapshot.fetch(:amount).to_fs(:delimited) %></span> <span class="wallet-hero__unit"><%= ui_icon(:credits) %><span class="visually-hidden">credits</span></span></p>
       </div>
+      <button type="button" class="wallet-topup" aria-label="Add Tolchu Points" title="Add Tolchu Points">+ <%= ui_icon(:credits) %></button>
     </div>
     <dl class="wallet-stats">
-      <div><dt>Pending</dt><dd><%= @bets.count(&:pending?) %></dd></div>
-      <div><dt>Won</dt><dd><%= @bets.count(&:won?) %></dd></div>
-      <div><dt>Lost</dt><dd><%= @bets.count(&:lost?) %></dd></div>
-      <div><dt>Net</dt><dd><%= signed_credits(@settled_bets.sum(&:net)) %></dd></div>
+      <div><dt>Pending</dt><dd><%= @bet_counts.fetch("pending", 0) %></dd></div>
+      <div><dt>Won</dt><dd><%= @bet_counts.fetch("won", 0) %></dd></div>
+      <div><dt>Lost</dt><dd><%= @bet_counts.fetch("lost", 0) %></dd></div>
+      <div><dt>Net</dt><dd><%= signed_credits(@prediction_net) %></dd></div>
     </dl>
   </header>
-  <button type="button" class="wallet-topup" aria-label="Add Tolchu Points" title="Add Tolchu Points">+ <span aria-hidden="true">◎</span></button>
-
-  <section class="page-section" aria-labelledby="predictions-heading">
-    <h2 id="predictions-heading">Your predictions</h2>
-    <% if @bets.any? %>
-      <ul class="bet-list" role="list">
-        <% @bets.each do |bet| %>
-          <li id="<%= dom_id(bet) %>" class="bet-row bet-row--<%= bet.status %>">
-            <div>
-              <%= link_to bet.market.question, market_path(bet.market), class: "bet-row__question" %>
-              <p class="muted">You picked <strong><%= bet.outcome.label %></strong> · <%= credits(bet.stake) %></p>
-            </div>
-            <span class="bet-row__status"><%= bet_status_label(bet) %></span>
-          </li>
-        <% end %>
-      </ul>
-    <% else %>
-      <p class="muted">No predictions yet. <%= link_to "Find a clip to call", root_path %>.</p>
-    <% end %>
-  </section>
 
   <section class="page-section" aria-labelledby="activity-heading">
     <h2 id="activity-heading">Activity</h2>
-    <table class="data-table ledger">
-      <thead>
-        <tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Amount</th><th scope="col">Balance</th></tr>
-      </thead>
-      <tbody>
+    <% if @bet_counts.empty? && @activity_page == 1 %>
+      <p class="muted">No predictions yet. <%= link_to "Find a clip to call", root_path %>.</p>
+    <% end %>
+    <% if @entries.any? %>
+      <ol class="ledger" role="list" aria-label="Predictions and credits, latest activity first">
         <% @entries.each do |entry| %>
-          <tr id="<%= dom_id(entry) %>">
-            <td><time datetime="<%= entry.created_at.iso8601 %>"><%= l(entry.created_at, format: :short) %></time></td>
-            <td><%= entry.description %></td>
-            <td class="<%= entry.amount.positive? ? "amount--up" : "amount--down" %>"><%= signed_credits(entry.amount) %></td>
-            <td><%= entry.balance_after.to_fs(:delimited) %></td>
-          </tr>
+          <%= render "activity", entry: entry %>
         <% end %>
-      </tbody>
-    </table>
+      </ol>
+    <% else %>
+      <p class="muted">No activity on this page.</p>
+    <% end %>
+    <% if @activity_page > 1 || @more_entries %>
+      <nav aria-label="Activity history pages">
+        <%= link_to "Newer activity", wallet_path(activity_page: @activity_page - 1, anchor: "activity-heading"), class: "btn btn--ghost" if @activity_page > 1 %>
+        <%= link_to "Older activity", wallet_path(activity_page: @activity_page + 1, anchor: "activity-heading"), class: "btn btn--ghost" if @more_entries %>
+      </nav>
+    <% end %>
   </section>
 </div>

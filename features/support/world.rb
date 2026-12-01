@@ -60,6 +60,10 @@ module TolchuWorld
     ApplicationController.helpers
   end
 
+  def open_app_navigation
+    find(".app-menu-handle").click if page.has_css?(".app-menu-handle[aria-expanded='false']", wait: 0)
+  end
+
   def submit_sign_up(username:, email:, password:, confirmation:)
     fill_in "Username", with: username
     fill_in "Email", with: email
@@ -78,11 +82,6 @@ module TolchuWorld
     choose outcome if outcome
     fill_in "Stake", with: stake
     click_button "Place bet"
-  end
-
-  def expect_activity(description, amount)
-    row = find("table.ledger tbody tr", text: description, match: :first)
-    expect(row).to have_css("td", exact_text: helpers.signed_credits(amount))
   end
 end
 
