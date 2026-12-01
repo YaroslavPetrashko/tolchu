@@ -10,6 +10,9 @@
     <meta name="viewport" content="initial-scale=1, width=device-width">
     <meta name="robots" content="noindex, nofollow">
 
+    <link rel="stylesheet" href="/error-theme.css">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+
     <style>
 
       *, *::before, *::after {
@@ -25,8 +28,6 @@
       }
 
       body {
-        background: #FFF;
-        color: #261B23;
         display: grid;
         font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Aptos, Roboto, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
         font-size: clamp(1rem, 2.5vw, 2rem);
@@ -39,29 +40,6 @@
         place-items: center;
         text-rendering: optimizeLegibility;
         -webkit-text-size-adjust: 100%;
-      }
-
-      #error-description {
-        fill: #d30001;
-      }
-
-      #error-id {
-        fill: #f0eff0;
-      }
-
-      @media (prefers-color-scheme: dark) {
-        body {
-          background: #101010;
-          color: #e0e0e0;
-        }
-
-        #error-description {
-          fill: #FF6161;
-        }
-
-        #error-id {
-          fill: #2c2c2c;
-        }
       }
 
       a {

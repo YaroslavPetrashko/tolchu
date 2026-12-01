@@ -3,8 +3,8 @@
 TEST_CLIP = "/test-clips/clip.mp4".freeze # 3 seconds long, see spec/fixtures/files
 
 Given("{string} posted a playable clip {string} with outcomes {string} and {string} that freezes at {float} second(s)") do |creator, question, first, second, freeze_at|
-  post_market(creator: find_or_create_user(creator), question:, outcomes: [ first, second ])
-    .update_columns(video_url: TEST_CLIP, freeze_at:)
+  market = post_market(creator: find_or_create_user(creator), question:, outcomes: [ first, second ])
+  market.update_columns(video_url: "#{TEST_CLIP}?clip=#{market.id}", freeze_at:)
 end
 
 Given("the clip for {string} has no freeze point") do |question|
@@ -29,7 +29,7 @@ end
 
 Then("{string} should not take bets") do |question|
   within(card_for(question)) do
-    expect(page).to have_css(".bet-pad__button--static", text: "Locked")
+    expect(page).to have_css(".bet-pad__button.bet-pad__button--static", text: "Locked")
     expect(page).to have_no_css("form.bet-pad--live")
   end
 end
@@ -95,7 +95,8 @@ end
 When("I flick the bet button toward {string} on {string}") do |outcome, question|
   card = card_for(question)
   direction = card.find("li.bet-pad__section", text: outcome)["data-dir"]
-  right, down = { "l" => [ -90, 0 ], "r" => [ 90, 0 ], "u" => [ 0, -90 ] }.fetch(direction)
+  right, down = { "l" => [ -90, 0 ], "r" => [ 90, 0 ], "u" => [ 0, -90 ],
+                  "ul" => [ -65, -65 ], "ur" => [ 65, -65 ], "dl" => [ -65, 65 ], "dr" => [ 65, 65 ] }.fetch(direction)
 
   # The pad measures speed against a sample at least 30 ms old, and starts changing the stake
   # after a 250 ms hold, so: press, wait 60 ms, move 90 px in one go, let go.
@@ -137,18 +138,42 @@ Then("the market {string} should hint {string}") do |question, hint|
   within(card_for(question)) { expect(page).to have_css(".bet-pad__hint.is-visible", text: hint) }
 end
 
-MENU_TAB = 'button[aria-label="Open menu"]'.freeze
-
-Then("the menu tab at the bottom should be at least {int} pixels wide and {int} pixels tall") do |width, height|
-  pill = find(MENU_TAB).evaluate_script(<<~JS)
-    (() => { const style = getComputedStyle(this, "::before"); return [ parseFloat(style.width), parseFloat(style.height) ] })()
-  JS
-  expect(pill[0]).to be >= width
-  expect(pill[1]).to be >= height
+Then("the mobile navigation should be collapsed") do
+  expect(page).to have_css('button.app-menu-handle[aria-label="Show menu"][aria-expanded="false"]')
+  expect(page).to have_no_css(".app-nav", visible: true)
+  expect(find(".app-nav", visible: :all).evaluate_script("this.inert")).to be true
 end
 
-Then("the menu tab should not cover any control on {string}") do |question|
-  tab = find(MENU_TAB).evaluate_script("this.getBoundingClientRect().toJSON()")
+When("I tap the mobile menu handle") do
+  find(".app-menu-handle").click
+end
+
+When("I tap the video outside the menu") do
+  first(".clip-playback").click
+end
+
+When("I scroll the mobile feed") do
+  find(".feed").evaluate_script("this.scrollBy(0, this.clientHeight)")
+end
+
+Then("the app navigation should show labeled icon tabs at the bottom") do
+  expect(page).to have_no_css(".app-menu-handle", visible: true)
+  expect(page).to have_css(".app-nav", style: { transform: "matrix(1, 0, 0, 1, 0, 0)" })
+  nav = find(".app-nav")
+  bounds = nav.evaluate_script("this.getBoundingClientRect().toJSON()")
+  expect(bounds["bottom"]).to be_within(1).of(page.evaluate_script("window.innerHeight - 12"))
+  expect(bounds["width"]).to be_within(1).of(page.evaluate_script("window.innerWidth - 24"))
+  expect(nav.all("a.app-nav__item").map(&:text)).to eq([ "Watch", "Wallet", "Create", "Studio" ])
+  create = nav.find_link("Create").evaluate_script("this.getBoundingClientRect().toJSON()")
+  expect(create["left"] + create["width"] / 2).to be_within(1).of(page.evaluate_script("window.innerWidth / 2"))
+  nav.all("a.app-nav__item").each do |link|
+    expect(link).to have_css("svg")
+    expect(link.evaluate_script("this.getBoundingClientRect().height")).to be >= 44
+  end
+end
+
+Then("the navigation should not cover any control on {string}") do |question|
+  tab = find(".app-menu-handle").evaluate_script("this.getBoundingClientRect().toJSON()")
   controls = card_for(question).all("button, a, input", minimum: 1).map { |control| control.evaluate_script("this.getBoundingClientRect().toJSON()") }
   covered = controls.select do |box|
     box["width"].positive? && box["left"] < tab["right"] && box["right"] > tab["left"] && box["top"] < tab["bottom"] && box["bottom"] > tab["top"]
@@ -157,5 +182,5 @@ Then("the menu tab should not cover any control on {string}") do |question|
 end
 
 Then("the menu should offer {string}") do |link|
-  expect(page).to have_css("dialog.account-sheet__panel[open] a", text: link)
+  expect(page).to have_css(".app-nav a", text: link)
 end

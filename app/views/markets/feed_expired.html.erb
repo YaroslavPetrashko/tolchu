@@ -1,0 +1,8 @@
+<% content_for :title, "Reload the feed" %>
+<%= turbo_frame_tag request.headers["Turbo-Frame"].presence || "feed-expired", target: "_top" do %>
+  <section class="page empty-state">
+    <h1>Reload the feed</h1>
+    <p>This feed link expired or is invalid.</p>
+    <%= link_to "Reload feed", root_path, class: "btn btn--primary" %>
+  </section>
+<% end %>

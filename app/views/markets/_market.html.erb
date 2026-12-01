@@ -4,8 +4,14 @@
 <%= tag.article id: dom_id(market),
       class: [ "clip-card", "clip-card--#{phase}", ("clip-card--review clip-card--#{viewer_bet.status}" if viewer_bet) ],
       data: {
-        controller: "clip countdown",
+        controller: "clip countdown live-market",
+        live_market_id_value: market.id,
+        live_market_phase_value: phase,
+        live_market_revision_value: MarketUpdatesChannel.revision(market, phase:),
+        live_market_bet_value: viewer_bet && [viewer_bet.id, viewer_bet.stake, viewer_bet.outcome_id, viewer_bet.status, viewer_bet.payout].join(":"),
+        live_market_url_value: card_market_path(market, context:),
         clip_freeze_at_value: market.freeze_at.to_f,
+        clip_starts_at_value: market.starts_at.to_f,
         clip_revealed_value: phase == :resolved,
         countdown_locks_at_value: market.locks_at.iso8601(3),
         countdown_live_value: phase == :open,
@@ -15,21 +21,38 @@
         countdown_server_now_value: server_now.iso8601(3),
         countdown_refresh_url_value: card_market_path(market, context:)
       } do %>
+  <% if context == "feed" %>
+    <canvas class="clip-card__ambient" width="32" height="48" data-clip-target="ambient" aria-hidden="true"></canvas>
+  <% end %>
   <div class="clip-card__media">
     <video class="clip-card__video" src="<%= market.video_url %>" muted playsinline preload="metadata"
            data-clip-target="video"
-           data-action="timeupdate->clip#enforceFreeze seeking->clip#enforceFreeze ended->clip#ended"
+           data-action="timeupdate->clip#enforceFreeze timeupdate->clip#paintAmbient loadeddata->clip#paintAmbient seeked->clip#paintAmbient seeking->clip#enforceFreeze ended->clip#ended play->clip#renderPlayback pause->clip#renderPlayback"
            aria-label="Clip for: <%= market.question %>"></video>
-    <h2 class="clip-card__question<%= " clip-card__question--long" if market.question.length > 70 %>"><%= link_to market.question, market_path(market), title: market.question %></h2>
-    <div class="clip-card__caption">
-      <p class="clip-card__byline">@<%= market.creator.username %> asks</p>
-      <p class="clip-card__pool">
-        <strong><%= credits(market.total_pool) %></strong> in the pool · <%= pluralize(market.bets_count, "prediction") %>
-      </p>
+    <button type="button" class="clip-playback" data-clip-target="playbackButton" data-playback-state="play"
+            data-action="clip#togglePlayback" aria-label="Play clip">
+      <span class="clip-playback__symbol">
+        <%= ui_icon :play, class: "clip-player-icon clip-player-icon--play" %>
+        <%= ui_icon :pause, class: "clip-player-icon clip-player-icon--pause" %>
+        <%= ui_icon :replay, class: "clip-player-icon clip-player-icon--replay" %>
+      </span>
+    </button>
+    <div class="clip-card__details">
+      <header class="clip-card__heading">
+        <p class="clip-card__byline">@<%= market.creator.username %> asks</p>
+        <h2 class="clip-card__question<%= " clip-card__question--long" if market.question.length > 70 %>"><%= link_to market.question, market_path(market), title: market.question %></h2>
+      </header>
+      <div class="clip-card__caption">
+        <p class="clip-card__pool">
+          <strong><%= credits(market.total_pool) %></strong> in the pool · <%= pluralize(market.bets_count, "prediction") %>
+        </p>
+      </div>
     </div>
     <div class="clip-card__controls">
-      <button type="button" class="icon-btn" data-action="clip#replay" aria-label="Replay clip">↺</button>
-      <button type="button" class="icon-btn" data-action="clip#toggleSound" data-clip-target="soundButton" aria-label="Unmute clip">🔇</button>
+      <button type="button" class="clip-sound" data-action="clip#toggleSound" data-clip-target="soundButton" aria-label="Unmute clip" aria-pressed="false">
+        <%= ui_icon :"sound-off", class: "clip-player-icon clip-player-icon--muted" %>
+        <%= ui_icon :"sound-on", class: "clip-player-icon clip-player-icon--sound" %>
+      </button>
     </div>
   </div>
 
@@ -37,5 +60,8 @@
   <%= render "markets/bet_hint", market:, message: (flash[:bet_error] if flash[:bet_error_market_id] == market.id) %>
   <div data-countdown-target="retry" hidden>
     <button type="button" class="btn btn--small" data-action="countdown#retry">Retry update</button>
+  </div>
+  <div class="live-update-retry" data-live-market-target="retry" hidden>
+    <button type="button" class="btn btn--small" data-action="live-market#retry">Retry live update</button>
   </div>
 <% end %>

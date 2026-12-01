@@ -7,6 +7,7 @@ export default class extends Controller {
 
   step(direction) {
     const feed = this.element.closest(".feed-shell").querySelector(".feed")
-    feed.scrollBy({ top: direction * feed.clientHeight, behavior: "smooth" })
+    const scroller = window.matchMedia("(min-width: 900px)").matches ? window : feed
+    scroller.scrollBy({ top: direction * feed.clientHeight, behavior: "smooth" })
   }
 }

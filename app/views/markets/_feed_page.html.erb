@@ -1,0 +1,30 @@
+<%# locals: (feed:) %>
+<%= turbo_frame_tag "feed-page-#{feed.page_number}", class: "feed-page", target: "_top" do %>
+  <% if feed.page_number > 1 && Current.user %>
+    <%= turbo_stream.replace "wallet-balance", partial: "layouts/wallet_balance", locals: { user: Current.user } %>
+  <% end %>
+  <% if feed.markets.any? %>
+    <% feed.markets.each do |market| %>
+      <%= render "markets/market", market:, viewer_bet: feed.bet_for(market), context: "feed" %>
+    <% end %>
+    <% if (cursor = feed.next_cursor) %>
+      <%= turbo_frame_tag "feed-page-#{feed.page_number + 1}", class: "feed-page", target: "_top" do %>
+        <section class="feed-end">
+          <%= link_to "Load more clips", root_path(cursor:), class: "btn btn--primary", rel: "next",
+                      data: { turbo_frame: "feed-page-#{feed.page_number + 1}" } %>
+        </section>
+      <% end %>
+    <% else %>
+      <section class="feed-end">
+        <p>You're all caught up.</p>
+        <%= link_to "Post your own clip", new_studio_market_path, class: "btn btn--ghost" %>
+      </section>
+    <% end %>
+  <% else %>
+    <section class="empty-state">
+      <h1><%= feed.page_number == 1 ? "No clips yet" : "You're all caught up." %></h1>
+      <p>Be the first: post a clip and ask the crowd what happens next.</p>
+      <%= link_to "Post a market", new_studio_market_path, class: "btn btn--primary" %>
+    </section>
+  <% end %>
+<% end %>

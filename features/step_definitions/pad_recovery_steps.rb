@@ -15,6 +15,10 @@ end
 
 World(PadRecoveryWorld)
 
+When("I press {string} {int} times on {string}") do |label, count, question|
+  count.times { recovery_pad(question).find("button[aria-label=#{label.to_json}]").click }
+end
+
 When("I open the recovery feed") do
   visit root_path
   expect(page).to have_css("form.bet-pad.is-enhanced")
@@ -48,6 +52,23 @@ When("I open my prediction editor for {string}") do |question|
   expect(card_for(question)).to have_css("form.bet-pad--live", visible: true)
 end
 
+When("the pad for {string} disconnects and reconnects") do |question|
+  page.evaluate_async_script(<<~'JS', recovery_pad(question))
+    const [pad, done] = arguments;
+    const placeholder = document.createComment("disconnected pad");
+    pad.replaceWith(placeholder);
+    requestAnimationFrame(() => {
+      placeholder.replaceWith(pad);
+      requestAnimationFrame(() => done());
+    });
+  JS
+end
+
+When("I keep the card for {string} loaded through its countdown") do |question|
+  card_for(question).execute_script("this.removeAttribute('data-countdown-refresh-url-value')")
+  expect(card_for(question)).to match_css(".is-locked", wait: 10)
+end
+
 When("the next prediction request for {string} loses its connection") do |question|
   execute_script(<<~JS, market_bets_path(market_named(question)))
     const path = arguments[0];
@@ -75,14 +96,24 @@ end
 Then("the pad for {string} should allow at most {int} credits with stake {string}") do |question, maximum, stake|
   expect(recovery_pad(question)).to have_css(%(input[name="stake"][min="1"][max="#{maximum}"][step="1"]), visible: :all)
   expect(recovery_stake(question).value).to eq(stake)
-  expect(recovery_pad(question)).to have_css(".bet-pad__stake", exact_text: stake)
+  expect(recovery_pad(question)).to have_css(".bet-pad__stake", exact_text: stake.empty? ? "—" : stake)
 end
 
 Then("the pad for {string} should be disabled without sending a prediction") do |question|
   pad = recovery_pad(question)
   expect(pad).to have_css("button.bet-pad__button[disabled]")
   expect(pad).to have_css('input[type="submit"][disabled]', visible: :all)
+  expect(pad).to have_css("button.bet-pad__mode-btn[disabled]", count: 2)
   expect(recovery_stake(question).evaluate_script("this.checkValidity()")).to be(false)
+  expect(prediction_request_count(question)).to eq(0)
+  expect(current_user.bets.where(market: market_named(question))).not_to exist
+end
+
+Then("the locked pad for {string} should not have re-enabled its controls") do |question|
+  pad = recovery_pad(question)
+  expect(pad).to have_css("button.bet-pad__button[disabled]")
+  expect(pad).to have_css('input[type="submit"][disabled]', visible: :all)
+  expect(pad).to have_css("button.bet-pad__mode-btn[disabled]", count: 2)
   expect(prediction_request_count(question)).to eq(0)
   expect(current_user.bets.where(market: market_named(question))).not_to exist
 end

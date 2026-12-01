@@ -35,7 +35,9 @@ RSpec.describe "Registrations" do
       expect(response).to redirect_to(root_url)
       expect(flash[:notice]).to be_nil
       follow_redirect!
-      expect(response.body).to include("Net result of your settled bets this session")
+      document = Nokogiri::HTML5(response.body)
+      expect(document.at_css("#session-strip .session-bar__segments")).to be_present
+      expect(document.at_css("#session-strip .session-bar__net")).to be_nil
     end
 
     it "re-renders the form with errors when the details are invalid" do

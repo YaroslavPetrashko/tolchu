@@ -1,55 +1,38 @@
+require "net/http"
+
 module Markets
   class Draft
     class Unavailable < StandardError; end
 
-    MODEL = :"claude-opus-5-5"
+    MODEL = "claude-opus-5-5"
     MAX_FRAMES = 10
     MAX_FRAME_BYTES = 400_000
 
     DRAFT_SYSTEM = <<~PROMPT
-      You write prediction markets for Tolchu. Viewers watch a short clip that freezes right before the decisive
-      moment, then bet on what happens next. The creator filmed the clip and knows the ending. You get frames from
-      the whole clip, each labeled with its timestamp in seconds.
-
-      Return:
-      - freeze_at: the last moment before the outcome can be seen or reliably guessed. Viewers should see the setup
-        and the build-up, never the result.
-      - question: what happens next, as a plain question of at most 60 characters. Name the subject concretely
-        (the skater, #23, the dog). No hashtags, no emoji.
-      - outcomes: 2 to 4 short answers, each at most 24 characters. They must not overlap, together they must cover
-        what could plausibly happen, and exactly one must match what happens in the clip. Use 2 unless the clip has
-        a genuine third or fourth ending.
-      - answer: the position in outcomes, counting from 0, of the outcome that happens in the clip.
+      Write a prediction market for Tolchu from timestamped frames of a short clip.
+      Viewers see the setup, frozen before the decisive moment, and predict the ending.
+      Choose freeze_at: the last time before the result can be seen or reliably guessed.
+      Write a concrete plain question (at most 60 characters), without hashtags or emoji.
+      Give 2 to 4 distinct, exhaustive short outcomes (at most 24 characters each), preferring 2.
+      Exactly one must match the clip. Return its zero-based index as answer.
     PROMPT
 
     REVIEW_SYSTEM = <<~PROMPT
-      You check prediction markets for Tolchu before they go live. Viewers watch a clip that freezes at a set time,
-      then bet on what happens next. You get frames from the whole clip, each labeled with its timestamp in seconds,
-      plus the freeze time, the options, and the creator's answer. Decide whether a viewer could already see or
-      reliably tell the answer at or before the freeze time. If they could, give the latest earlier time at which
-      the answer is still hidden. If they could not, return the freeze time unchanged.
+      Review a Tolchu prediction market from timestamped frames of the whole clip.
+      Viewers see only the clip up to freeze_at, then predict its ending.
+      Decide whether the creator's answer is visible or reliably identifiable at or before freeze_at.
+      If so, return answer_visible true and the latest earlier safe_freeze_at hiding the result.
+      Otherwise return answer_visible false and the unchanged freeze time.
     PROMPT
 
     DRAFT_SCHEMA = {
-      type: "object",
-      additionalProperties: false,
-      required: %w[freeze_at question outcomes answer],
-      properties: {
-        freeze_at: { type: "number" },
-        question: { type: "string" },
-        outcomes: { type: "array", items: { type: "string" } },
-        answer: { type: "integer" }
-      }
+      type: "object", additionalProperties: false, required: %w[freeze_at question outcomes answer],
+      properties: { freeze_at: { type: "number" }, question: { type: "string" },
+                    outcomes: { type: "array", items: { type: "string" } }, answer: { type: "integer" } }
     }.freeze
-
     REVIEW_SCHEMA = {
-      type: "object",
-      additionalProperties: false,
-      required: %w[answer_visible safe_freeze_at],
-      properties: {
-        answer_visible: { type: "boolean" },
-        safe_freeze_at: { type: "number" }
-      }
+      type: "object", additionalProperties: false, required: %w[answer_visible safe_freeze_at],
+      properties: { answer_visible: { type: "boolean" }, safe_freeze_at: { type: "number" } }
     }.freeze
 
     def self.available?
@@ -57,58 +40,68 @@ module Markets
     end
 
     def self.call(frames:, duration:)
-      result = new.ask(DRAFT_SYSTEM, DRAFT_SCHEMA, frames, "The clip is #{duration.round(1)} seconds long.")
-      raw = Array(result["outcomes"]).map { it.to_s.strip.first(40) }
+      duration = clip_duration(duration)
+      result = new.ask(DRAFT_SYSTEM, DRAFT_SCHEMA, frames, "Clip duration: #{duration.round(1)} seconds.")
+      raw = Array(result["outcomes"]).map { |label| label.to_s.strip.first(40) }
       outcomes = raw.compact_blank.uniq.first(Market::MAX_OUTCOMES)
-      answer = result["answer"]
-      {
-        freeze_at: result["freeze_at"].to_f.clamp(0, duration),
-        question: result["question"].to_s.strip.first(140),
-        outcomes:,
-        answer: (outcomes.index(raw[answer]) if answer.is_a?(Integer) && answer.between?(0, raw.size - 1))
-      }
+      index = result["answer"]
+      answer = outcomes.index(raw[index]) if index.is_a?(Integer) && index.between?(0, raw.size - 1)
+      raise Unavailable unless outcomes.size >= Market::MIN_OUTCOMES && answer.is_a?(Integer)
+
+      { freeze_at: result["freeze_at"].to_f.clamp(0, duration), question: result["question"].to_s.strip.first(140), outcomes:, answer: }
     end
 
     def self.review(frames:, duration:, freeze_at:, outcomes:, answer:)
-      notes = <<~TEXT
-        The clip is #{duration.round(1)} seconds long and freezes at #{freeze_at.round(1)} seconds.
-        Options: #{outcomes.compact_blank.inspect}. The creator's answer: #{answer.inspect}.
-      TEXT
+      duration = clip_duration(duration)
+      freeze_at = freeze_at.to_f.clamp(0, duration)
+      notes = "Duration: #{duration.round(1)} seconds. Freeze: #{freeze_at.round(1)} seconds. Options: #{outcomes.inspect}. Creator's answer: #{answer.inspect}."
       result = new.ask(REVIEW_SYSTEM, REVIEW_SCHEMA, frames, notes)
-      safe = result["answer_visible"] ? result["safe_freeze_at"].to_f.clamp(0, freeze_at) : freeze_at
+      safe = result["answer_visible"] == true ? result["safe_freeze_at"].to_f.clamp(0, freeze_at) : freeze_at
       { freeze_at: safe }
     end
+
+    def self.clip_duration(duration)
+      value = duration.to_f
+      raise Unavailable unless value.finite? && value.positive?
+
+      value.clamp(0, 599.9)
+    end
+    private_class_method :clip_duration
 
     def ask(system, schema, frames, notes)
       raise Unavailable unless self.class.available?
 
-      message = client.messages.create(
-        model: MODEL,
-        max_tokens: 16_000,
-        output_config: { effort: "low", format: { type: "json_schema", schema: } },
-        system_: system,
-        messages: [ { role: "user", content: frame_blocks(frames) + [ { type: "text", text: notes } ] } ]
-      )
-      raise Unavailable unless message.stop_reason == :end_turn
+      blocks = frame_blocks(frames)
+      raise Unavailable if blocks.empty?
 
-      text = message.content.find { it.type == :text }&.text
-      JSON.parse(text.to_s)
-    rescue Anthropic::Errors::APIError, JSON::ParserError => error
-      Rails.logger.warn("Markets::Draft failed: #{error.class}: #{error.message}")
+      uri = URI("https://api.anthropic.com/v1/messages")
+      request = Net::HTTP::Post.new(uri, { "content-type" => "application/json", "anthropic-version" => "2023-06-01", "x-api-key" => ENV.fetch("ANTHROPIC_API_KEY") })
+      request.body = JSON.generate(model: MODEL, max_tokens: 2_000, system:,
+                                   output_config: { format: { type: "json_schema", schema: } },
+                                   messages: [ { role: "user", content: blocks + [ { type: "text", text: notes } ] } ])
+      response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 5, read_timeout: 30, write_timeout: 10) { |http| http.request(request) }
+      raise Unavailable unless response.is_a?(Net::HTTPSuccess)
+
+      message = JSON.parse(response.body)
+      raise Unavailable unless message.is_a?(Hash) && message["stop_reason"] == "end_turn"
+
+      text = Array(message["content"]).find { |block| block.is_a?(Hash) && block["type"] == "text" }&.fetch("text", nil)
+      result = JSON.parse(text.to_s)
+      raise Unavailable unless result.is_a?(Hash)
+
+      result
+    rescue JSON::ParserError, IOError, SystemCallError, Timeout::Error, SocketError, OpenSSL::SSL::SSLError, Net::HTTPBadResponse
       raise Unavailable
     end
 
     private
-      def client
-        @client ||= Anthropic::Client.new(timeout: 30, max_retries: 1)
-      end
-
       def frame_blocks(frames)
-        frames.select { it[:image].bytesize <= MAX_FRAME_BYTES }.flat_map do |frame|
-          [
-            { type: "text", text: "Frame at #{frame[:at].round(1)}s" },
-            { type: "image", source: { type: "base64", media_type: "image/jpeg", data: frame[:image] } }
-          ]
+        frames.first(MAX_FRAMES).select do |frame|
+          image = frame[:image].to_s
+          image.present? && image.bytesize <= MAX_FRAME_BYTES && image.match?(/\A[A-Za-z0-9+\/=]+\z/) && frame[:at].to_f.finite?
+        end.flat_map do |frame|
+          [ { type: "text", text: "Frame at #{frame[:at].to_f.round(1)}s" },
+            { type: "image", source: { type: "base64", media_type: "image/jpeg", data: frame[:image] } } ]
         end
       end
   end

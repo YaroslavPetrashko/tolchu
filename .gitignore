@@ -33,3 +33,5 @@ rerun.txt
 
 /storage/*
 !/storage/.keep
+/output/
+/.playwright-cli/

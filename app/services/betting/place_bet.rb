@@ -8,7 +8,7 @@ module Betting
     end
 
     def perform
-      bet = Market.transaction do
+      bet = Market.transaction(requires_new: true) do
         @market.lock!
         # Take the bettor's row lock before the bet is inserted. The insert takes a shared lock on
         # that row (foreign key), so two bets by one user on different markets would otherwise each

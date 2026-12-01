@@ -48,8 +48,9 @@ module Parimutuel
         @refunded = false
         @rake = Parimutuel.rake_for(total_pool:, losing_pool:)
         distributable = total_pool - rake
+        denominator = winning_pool
         @payouts = wagers.to_h do |wager|
-          [ wager.id, wager.outcome_id == winning_outcome_id ? distributable * wager.stake / winning_pool : 0 ]
+          [ wager.id, wager.outcome_id == winning_outcome_id ? distributable * wager.stake / denominator : 0 ]
         end
         dust = distributable - payouts.values.sum
         @creator_reward = Parimutuel.creator_reward_for(rake:, contest_score:)

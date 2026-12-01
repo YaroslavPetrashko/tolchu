@@ -3,7 +3,9 @@ class MarketsController < ApplicationController
   before_action :settle_sealed_markets
 
   def index
-    @feed = MarketFeed.new(viewer: Current.user, focus_id: Integer(params[:focus].to_s, exception: false))
+    @feed = MarketFeed.new(viewer: Current.user, focus_id: Integer(params[:focus].to_s, exception: false), cursor: params[:cursor])
+  rescue MarketFeed::InvalidCursor
+    render :feed_expired, status: :bad_request
   end
 
   def show
@@ -25,6 +27,7 @@ class MarketsController < ApplicationController
 
   private
     def settle_sealed_markets
-      Markets::SettleSealed.call
+      scope = action_name == "index" ? Market.all : Market.where(id: params[:id])
+      Markets::SettleSealed.call(scope:)
     end
 end

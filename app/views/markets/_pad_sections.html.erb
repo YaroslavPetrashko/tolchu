@@ -3,23 +3,23 @@
 <ul class="bet-pad__sections" role="list">
   <% outcomes.zip(pad_directions(outcomes.size)).each do |outcome, direction| %>
     <%= tag.li class: class_names("outcome", "bet-pad__section", "bet-pad__section--#{direction}",
-                                 "outcome--winner": outcome.winner?, "outcome--picked": picked_id == outcome.id),
+                                 "outcome--winner": outcome.winner?),
                data: (selectable ? { bet_pad_target: "section", dir: direction } : {}) do %>
       <% if selectable %>
         <label class="outcome__hit">
           <%= radio_button_tag :outcome_id, outcome.id, picked_id == outcome.id, id: dom_id(outcome, :pick), class: "outcome__radio visually-hidden",
-                required: true, data: { action: "change->bet-pad#render" } %>
+                required: true, data: { action: "change->bet-pad#render invalid->bet-pad#invalid" } %>
           <span class="outcome__label"><%= outcome.label %></span>
         </label>
       <% else %>
         <span class="outcome__label"><%= outcome.label %></span>
       <% end %>
       <span class="outcome__stats">
-        <% if outcome.winner? %><span class="outcome__winner">Winner</span><% end %>
+        <% if outcome.winner? %><span class="outcome__winner"><%= ui_icon :check, width: 12, height: 12 %>Winner</span><% end %>
         <% if market.phase == :open %>
           <span class="outcome__odds" title="Projected payout per credit if this happens"><%= multiplier(market.projected_multiplier(outcome, stake: selectable ? Bet::DEFAULT_STAKE : 0)) %></span>
         <% end %>
-        <span class="outcome__share"><%= percent(outcome.share_of_pool) %></span>
+        <span class="outcome__share" title="Share of the prediction pool"><%= percent(outcome.share_of_pool) %></span>
       </span>
       <% if selectable %>
         <span class="outcome__wins">wins <%= projected_payout(market, outcome, Bet::DEFAULT_STAKE) %></span>

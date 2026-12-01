@@ -9,7 +9,7 @@ module Betting
     end
 
     def perform
-      Market.transaction do
+      Market.transaction(requires_new: true) do
         @market.lock!
         @bet.reload
         fail!("Betting is closed for this market") unless @market.accepting_bets? && @bet.pending?

@@ -13,8 +13,18 @@ RSpec.describe Market do
     it { is_expected.to validate_length_of(:description).is_at_most(500) }
     it { is_expected.to validate_presence_of(:video_url) }
     it { is_expected.to validate_numericality_of(:freeze_at).is_greater_than_or_equal_to(0).is_less_than(600) }
+    it { is_expected.to validate_numericality_of(:starts_at).is_greater_than_or_equal_to(0).is_less_than(600) }
 
-    it "accepts http(s) links and root-relative paths for the clip" do
+    it "keeps the selected clip start before a positive freeze point" do
+      expect(build(:market, starts_at: 2, freeze_at: 4)).to be_valid
+      expect(build(:market, starts_at: 4, freeze_at: 4)).not_to be_valid
+      expect(build(:market, starts_at: 4, freeze_at: 0)).to be_valid
+      market = build(:market, starts_at: 5, freeze_at: 4)
+      expect(market).not_to be_valid
+      expect(market.errors[:starts_at]).to include("must be before the freeze point")
+    end
+
+    it "accepts HTTPS links and root-relative paths for the clip" do
       expect(build(:market, video_url: "https://cdn.example.com/a.mp4")).to be_valid
       expect(build(:market, video_url: "/clips/a.mp4")).to be_valid
     end
@@ -23,7 +33,7 @@ RSpec.describe Market do
       %w[javascript:alert(1) ftp://example.com/a.mp4 not-a-url].each do |url|
         market = build(:market, video_url: url)
         expect(market).not_to be_valid
-        expect(market.errors.full_messages).to include("Clip must be an http(s) link to a video file")
+        expect(market.errors.full_messages).to include("Clip URL must be an HTTPS link or a root-relative path to a video file")
       end
     end
 
@@ -47,8 +57,11 @@ RSpec.describe Market do
       expect(market.errors.full_messages).to include("Betting deadline must be in the future")
     end
 
-    it "only accepts the offered betting windows" do
-      expect(build(:market, betting_window_minutes: 7)).not_to be_valid
+    it "accepts custom betting windows between one minute and 72 hours" do
+      expect(build(:market, betting_window_minutes: 7)).to be_valid
+      expect(build(:market, betting_window_minutes: 4_320)).to be_valid
+      expect(build(:market, betting_window_minutes: 0)).not_to be_valid
+      expect(build(:market, betting_window_minutes: 4_321)).not_to be_valid
     end
 
     it "only accepts known statuses" do

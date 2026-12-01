@@ -2,7 +2,7 @@ FactoryBot.define do
   factory :market do
     association :creator, factory: :user
     sequence(:question) { |n| "Will the trick land? ##{n}" }
-    video_url { "https://cdn.example.com/clips/trick.mp4" }
+    sequence(:video_url) { |n| "https://cdn.example.com/clips/trick-#{n}.mp4" }
     freeze_at { 4.5 }
     locks_at { 15.minutes.from_now }
 
@@ -14,6 +14,10 @@ FactoryBot.define do
 
     trait :expired do
       after(:create) { |market| market.update_columns(locks_at: 1.minute.ago) }
+    end
+
+    trait :legacy_duplicate do
+      to_create { |market| market.save!(validate: false) }
     end
 
     trait :locked do

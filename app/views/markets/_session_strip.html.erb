@@ -27,9 +27,11 @@
         <button type="button" class="session-bar__arrow" data-action="session-bar#next" aria-label="Later bets">›</button>
       <% end %>
     </div>
+    <% unless strip.net.zero? %>
     <span class="session-bar__net <%= strip.net.negative? ? "amount--down" : ("amount--up" if strip.net.positive?) %>"
           title="Net result of your settled bets this session"
-          data-controller="sparks" data-sparks-value-value="<%= strip.net %>"><%= signed_credits(strip.net) %></span>
+          data-controller="sparks" data-sparks-value-value="<%= strip.net %>">Session <%= signed_credits(strip.net) %></span>
+    <% end %>
   <% else %>
     <span class="session-bar__track"></span>
     <%= link_to "Sign in", new_session_path, class: "session-bar__net" %>

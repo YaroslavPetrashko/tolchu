@@ -87,10 +87,20 @@ Feature: Watch a clip and bet in a real browser
     Then the market "Will he land the kickflip?" should hint "Pick an outcome first"
     And "fan" should have 1,000 credits
 
-  Scenario: The pull-up menu tab is big enough to notice and stays clear of the bet pad
+  Scenario: Mobile navigation stays clear of the bet pad
     Given I am signed in as "fan"
+    And "StuntLab" posted a playable clip "Another trick?" with outcomes "Lands it" and "Bails" that freezes at 1.0 second
     When I open the feed and keep it open
-    Then the menu tab at the bottom should be at least 72 pixels wide and 6 pixels tall
-    And the menu tab should not cover any control on "Will he land the kickflip?"
-    When I open the account menu
+    Then the mobile navigation should be collapsed
+    And the navigation should not cover any control on "Will he land the kickflip?"
+    When I tap the mobile menu handle
+    Then the app navigation should show labeled icon tabs at the bottom
     Then the menu should offer "Wallet"
+    When I press Escape
+    Then the mobile navigation should be collapsed
+    When I tap the mobile menu handle
+    And I tap the video outside the menu
+    Then the mobile navigation should be collapsed
+    When I tap the mobile menu handle
+    And I scroll the mobile feed
+    Then the mobile navigation should be collapsed

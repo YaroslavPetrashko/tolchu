@@ -1,29 +1,58 @@
-<div class="account-sheet" data-controller="sheet">
-  <button type="button" class="account-sheet__handle" data-action="sheet#open" aria-label="Open menu" aria-haspopup="dialog"></button>
-  <dialog class="account-sheet__panel" data-sheet-target="dialog" data-action="click->sheet#backdrop" aria-label="Menu">
-    <div class="account-sheet__body">
-      <button type="button" class="account-sheet__grip" data-action="sheet#close" aria-label="Close menu"></button>
-      <% if Current.user %>
-        <p class="account-sheet__balance">
-          <%= render "layouts/wallet_balance", user: Current.user %><span class="bet-pad__unit" aria-hidden="true">◎</span>
-          <span class="account-sheet__caption">credits · @<%= Current.user.username %></span>
-        </p>
-        <ul class="account-sheet__links" role="list">
-          <li class="account-sheet__docked"><%= link_to "Feed", root_path %></li>
-          <li class="account-sheet__docked"><%= link_to "Wallet", wallet_path %></li>
-          <li class="account-sheet__docked"><%= link_to "Post a clip", new_studio_market_path %></li>
-          <li class="account-sheet__docked"><%= link_to "Studio", studio_markets_path %></li>
-          <li><%= link_to "How it works", how_it_works_path %></li>
-          <li><%= button_to "Sign out", session_path, method: :delete, class: "account-sheet__signout" %></li>
-        </ul>
-      <% else %>
-        <ul class="account-sheet__links" role="list">
-          <li class="account-sheet__docked"><%= link_to "Feed", root_path %></li>
-          <li class="account-sheet__docked"><%= link_to "Sign in", new_session_path %></li>
-          <li><%= link_to "Sign up", new_registration_path %></li>
-          <li><%= link_to "How it works", how_it_works_path %></li>
-        </ul>
+<div class="app-shell" data-controller="sheet mobile-menu" data-action="click@window->mobile-menu#outside keydown.esc@window->mobile-menu#close turbo:before-cache@document->mobile-menu#reset">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <button type="button" class="app-menu-handle" aria-label="Show menu" aria-expanded="false" aria-controls="app-navigation" data-mobile-menu-target="handle" data-action="mobile-menu#toggle"></button>
+  <nav id="app-navigation" class="app-nav" aria-label="Main" data-mobile-menu-target="nav">
+    <%= link_to root_path, class: "app-brand", aria: { label: "Tolchu home" } do %>
+      <span aria-hidden="true">T</span><svg class="app-brand__o" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle class="app-brand__track" cx="10" cy="10" r="8.1" stroke="currentColor" stroke-width="3.2"/><circle class="app-brand__time" cx="10" cy="10" r="8.1" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" pathLength="100" stroke-dasharray="68 100" transform="rotate(-90 10 10)"/></svg><span aria-hidden="true">lchu</span>
+    <% end %>
+    <%= link_to root_path, class: "app-nav__item", aria: { current: ("page" if controller_path == "markets") } do %>
+      <%= ui_icon(:watch) %><span>Watch</span>
+    <% end %>
+    <% if Current.user %>
+      <%= link_to wallet_path, class: "app-nav__item app-nav__item--wallet", aria: { current: ("page" if controller_path == "wallets") } do %>
+        <%= ui_icon(:wallet) %><span>Wallet</span>
       <% end %>
+      <%= link_to new_studio_market_path, class: "app-nav__item app-nav__item--create", aria: { current: ("page" if controller_path == "studio/markets" && action_name.in?(%w[new create])) } do %>
+        <%= ui_icon(:"square-plus") %><span>Create</span>
+      <% end %>
+      <%= link_to studio_markets_path, class: "app-nav__item app-nav__item--studio", aria: { current: ("page" if controller_path.start_with?("studio/") && !action_name.in?(%w[new create])) } do %>
+        <%= ui_icon(:studio) %><span>Studio</span>
+      <% end %>
+    <% else %>
+      <%= link_to how_it_works_path, class: "app-nav__item", aria: { current: ("page" if controller_path == "pages") } do %>
+        <%= ui_icon(:help) %><span>How it works</span>
+      <% end %>
+      <%= link_to new_session_path, class: "app-nav__item", aria: { current: ("page" if controller_path == "sessions") } do %>
+        <%= ui_icon(:signin) %><span>Sign in</span>
+      <% end %>
+    <% end %>
+    <div class="app-nav__account">
+      <% if Current.user %>
+        <%= link_to wallet_path, class: "app-balance", title: "Open Wallet" do %>
+          <%= ui_icon :wallet, class: "app-balance__icon" %>
+          <span class="app-balance__amount"><span class="visually-hidden">Open Wallet, available balance: </span><%= render "layouts/wallet_balance", user: Current.user %><span class="app-balance__unit">credits</span></span>
+        <% end %>
+      <% end %>
+      <button type="button" class="app-account" data-action="sheet#open" aria-label="Open account menu" aria-haspopup="dialog" aria-controls="account-menu" data-sheet-target="trigger" aria-expanded="false">
+        <%= ui_icon(:account) %><span class="app-account__label">Account</span>
+      </button>
     </div>
+  </nav>
+  <dialog id="account-menu" class="account-menu" data-sheet-target="dialog" data-action="click->sheet#backdrop close->sheet#closed" aria-labelledby="account-menu-title">
+    <header class="account-menu__header">
+      <div>
+        <h2 id="account-menu-title">Account</h2>
+        <% if Current.user %><p class="muted">@<%= Current.user.username %></p><% end %>
+      </div>
+      <button type="button" class="account-menu__close" data-action="sheet#close" aria-label="Close account menu" autofocus><%= ui_icon(:close) %></button>
+    </header>
+    <ul class="account-menu__links" role="list">
+      <% unless Current.user %>
+        <li><%= link_to "Sign in", new_session_path %></li>
+        <li><%= link_to "Create account", new_registration_path %></li>
+      <% end %>
+      <li><%= link_to "How it works", how_it_works_path %></li>
+      <% if Current.user %><li><%= button_to "Sign out", session_path, method: :delete, class: "account-menu__signout" %></li><% end %>
+    </ul>
   </dialog>
 </div>
