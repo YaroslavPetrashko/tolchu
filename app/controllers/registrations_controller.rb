@@ -12,8 +12,7 @@ class RegistrationsController < ApplicationController
     @user = User.sign_up(registration_params)
     if @user.persisted?
       start_new_session_for @user
-      redirect_to after_authentication_url,
-                  notice: "Welcome to Tolchu, #{@user.username}! You have #{User::STARTING_CREDITS.to_fs(:delimited)} free credits to play with."
+      redirect_to after_authentication_url
     else
       render :new, status: :unprocessable_entity
     end

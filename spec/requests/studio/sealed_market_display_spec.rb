@@ -6,11 +6,11 @@ RSpec.describe "Sealed market controls" do
 
   before { sign_in_as creator }
 
-  it "explains automatic settlement without asking the creator to declare another result" do
+  it "does not ask the creator to declare another result" do
     get studio_markets_path
 
-    expect(response.body).to include("The sealed result settles automatically when betting closes.")
-    expect(response.body).not_to include("Declare result")
+    expect(response.body).to include("Lock betting now")
+    expect(response.body).not_to include("Declare result", "settles automatically")
   end
 
   it "does not offer a replacement result while a locked sealed market waits for a retry" do
@@ -19,14 +19,14 @@ RSpec.describe "Sealed market controls" do
 
     get studio_markets_path
 
-    expect(response.body).to include("The sealed result settles automatically when betting closes.", "Cancel market")
+    expect(response.body).to include("Cancel market")
     expect(response.body).not_to include("Declare result", "What happened?")
   end
 
-  it "explains early locking and settles the sealed answer on the redirected Studio page" do
+  it "settles the sealed answer on the redirected Studio page" do
     patch lock_studio_market_path(market)
 
-    expect(flash[:notice]).to eq("Betting is locked on “#{market.question}”. The sealed result will settle automatically.")
+    expect(flash[:notice]).to be_nil
     expect(market.reload).to be_locked
 
     follow_redirect!

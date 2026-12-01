@@ -17,7 +17,7 @@ Feature: Pay predictions on a sealed clip result
     And "bob" has predicted "Bails" with 100 credits on "Will the sealed trick land?"
 
   Scenario: The sealed answer pays out when the betting window ends
-    Then I should see "The sealed result settles automatically when betting closes."
+    Then I should not see a "Declare result" button
     When 11 minutes pass
     And I go to my studio
     Then my studio should list "Will the sealed trick land?" as "Settled"
@@ -28,8 +28,7 @@ Feature: Pay predictions on a sealed clip result
 
   Scenario: Locking early pays the sealed answer without another result selection
     When I lock betting on "Will the sealed trick land?" from my studio
-    Then I should see "The sealed result will settle automatically."
-    And my studio should list "Will the sealed trick land?" as "Settled"
+    Then my studio should list "Will the sealed trick land?" as "Settled"
     And I should not see a "Declare result" button
     And "alice" should have 1,090 credits
     And "bob" should have 900 credits

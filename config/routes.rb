@@ -17,6 +17,7 @@ Rails.application.routes.draw do
       collection do
         post :draft
         post :review
+        post :preview
       end
       member do
         patch :lock

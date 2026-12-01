@@ -19,6 +19,7 @@ module Markets
       - outcomes: 2 to 4 short answers, each at most 24 characters. They must not overlap, together they must cover
         what could plausibly happen, and exactly one must match what happens in the clip. Use 2 unless the clip has
         a genuine third or fourth ending.
+      - answer: the position in outcomes, counting from 0, of the outcome that happens in the clip.
     PROMPT
 
     REVIEW_SYSTEM = <<~PROMPT
@@ -32,11 +33,12 @@ module Markets
     DRAFT_SCHEMA = {
       type: "object",
       additionalProperties: false,
-      required: %w[freeze_at question outcomes],
+      required: %w[freeze_at question outcomes answer],
       properties: {
         freeze_at: { type: "number" },
         question: { type: "string" },
-        outcomes: { type: "array", items: { type: "string" } }
+        outcomes: { type: "array", items: { type: "string" } },
+        answer: { type: "integer" }
       }
     }.freeze
 
@@ -54,17 +56,16 @@ module Markets
       ENV["ANTHROPIC_API_KEY"].present?
     end
 
-    def self.call(frames:, duration:, part: "all", question: "", outcomes: [])
-      notes = [ "The clip is #{duration.round(1)} seconds long." ]
-      unless part == "all"
-        notes << "The creator already has question: #{question.inspect}, options: #{outcomes.compact_blank.inspect}."
-        notes << "Write a fresh #{part == "pause" ? "freeze_at" : part}, different from what they have."
-      end
-      result = new.ask(DRAFT_SYSTEM, DRAFT_SCHEMA, frames, notes.join("\n"))
+    def self.call(frames:, duration:)
+      result = new.ask(DRAFT_SYSTEM, DRAFT_SCHEMA, frames, "The clip is #{duration.round(1)} seconds long.")
+      raw = Array(result["outcomes"]).map { it.to_s.strip.first(40) }
+      outcomes = raw.compact_blank.uniq.first(Market::MAX_OUTCOMES)
+      answer = result["answer"]
       {
         freeze_at: result["freeze_at"].to_f.clamp(0, duration),
         question: result["question"].to_s.strip.first(140),
-        outcomes: Array(result["outcomes"]).map { it.to_s.strip.first(40) }.compact_blank.uniq.first(Market::MAX_OUTCOMES)
+        outcomes:,
+        answer: (outcomes.index(raw[answer]) if answer.is_a?(Integer) && answer.between?(0, raw.size - 1))
       }
     end
 

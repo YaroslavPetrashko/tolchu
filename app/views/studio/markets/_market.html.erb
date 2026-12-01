@@ -1,7 +1,7 @@
 <%# locals: (market:) %>
 <% phase = market.phase %>
 <% sealed = market.outcomes.any?(&:sealed_winner?) %>
-<%= tag.article id: dom_id(market, :studio), class: [ "studio-card", "studio-card--#{phase}" ] do %>
+<%= tag.article id: dom_id(market, :studio), class: [ "studio-card", "studio-card--#{phase}", ("is-fresh" if flash[:fresh] == market.id) ] do %>
   <header class="studio-card__header">
     <%= phase_badge(market) %>
     <h2 class="studio-card__question"><%= link_to market.question, market_path(market) %></h2>
@@ -19,10 +19,6 @@
       </li>
     <% end %>
   </ul>
-
-  <% if sealed && !market.settled? %>
-    <p class="muted">The sealed result settles automatically when betting closes.</p>
-  <% end %>
 
   <% case phase %>
   <% when :open %>

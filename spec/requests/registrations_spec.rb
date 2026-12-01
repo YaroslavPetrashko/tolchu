@@ -33,7 +33,7 @@ RSpec.describe "Registrations" do
       user = User.find_by!(username: "rookie")
       expect(user.balance).to eq(1_000)
       expect(response).to redirect_to(root_url)
-      expect(flash[:notice]).to start_with("Welcome to Tolchu, rookie!")
+      expect(flash[:notice]).to be_nil
       follow_redirect!
       expect(response.body).to include("Net result of your settled bets this session")
     end

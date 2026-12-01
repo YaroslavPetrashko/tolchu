@@ -9,7 +9,7 @@ class SessionsController < ApplicationController
   def create
     if user = User.authenticate_by(params.permit(:email_address, :password))
       start_new_session_for user
-      redirect_to after_authentication_url, notice: "Welcome back, #{user.username}!"
+      redirect_to after_authentication_url
     else
       redirect_to new_session_path, alert: "That email and password don't match."
     end
@@ -17,6 +17,6 @@ class SessionsController < ApplicationController
 
   def destroy
     terminate_session
-    redirect_to root_path, notice: "You've been signed out.", status: :see_other
+    redirect_to root_path, status: :see_other
   end
 end

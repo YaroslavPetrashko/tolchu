@@ -5,8 +5,7 @@ Feature: Post a market from a clip
 
   Background:
     Given I am signed in as "StuntLab"
-    And I am on my studio
-    When I follow "New market"
+    When I go to the new market page
 
   Scenario: Publishing a market
     When I upload the clip "clip.mp4"
@@ -17,8 +16,7 @@ Feature: Post a market from a clip
       | Outcome 3 | Bails before takeoff        |
     And I mark outcome 1 as what happens
     And I press "Post"
-    Then I should see "Your market is live! Betting closes 10 minutes from now."
-    And my studio should list "Will she stick the landing?" as "Live"
+    Then my studio should list "Will she stick the landing?" as "Live"
     And the feed should include "Will she stick the landing?" with outcomes "Sticks it, Wipes out, Bails before takeoff"
 
   Scenario: A market needs at least two outcomes

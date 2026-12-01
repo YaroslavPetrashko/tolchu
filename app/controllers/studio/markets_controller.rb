@@ -21,7 +21,7 @@ module Studio
       @market.video_url = helpers.rails_blob_path(@market.video, only_path: true) if @market.video.attached?
       @market.sealed_answer_label = sealed_answer_label
       if @market.save
-        redirect_to studio_markets_path, notice: "Your market is live! Betting closes #{helpers.time_ago_in_words(@market.locks_at)} from now."
+        redirect_to studio_markets_path, flash: { fresh: @market.id }
       else
         build_blank_outcomes
         render :new, status: :unprocessable_entity
@@ -29,20 +29,15 @@ module Studio
     end
 
     def lock
-      result = Markets::Lock.call(market: @market)
-      next_step = @market.sealed_winner ? "The sealed result will settle automatically." : "Declare the result once the play is over."
-      redirect_with result, notice: "Betting is locked on “#{@market.question}”. #{next_step}"
+      redirect_with Markets::Lock.call(market: @market)
     end
 
     def resolve
-      result = Markets::Resolve.call(market: @market, winning_outcome_id: params[:winning_outcome_id])
-      redirect_with result, notice: -> { "Result declared: #{@market.winning_outcome.label}. Payouts sent!" }
+      redirect_with Markets::Resolve.call(market: @market, winning_outcome_id: params[:winning_outcome_id])
     end
 
     def draft
-      part = params[:part].to_s.presence_in(%w[all pause question outcomes]) || "all"
-      render json: Markets::Draft.call(**clip_params, part:, question: params[:question].to_s,
-                                       outcomes: Array(params[:outcomes]).map(&:to_s))
+      render json: Markets::Draft.call(**clip_params)
     rescue Markets::Draft::Unavailable
       head :service_unavailable
     end
@@ -54,9 +49,17 @@ module Studio
       head :service_unavailable
     end
 
+    def preview
+      market = Current.user.created_markets.build(market_params.except(:video, :video_url))
+      return head :unprocessable_entity unless market.outcomes.size.between?(Market::MIN_OUTCOMES, Market::MAX_OUTCOMES)
+
+      market.locks_at = Market::BETTING_WINDOW_MINUTES.minutes.from_now
+      market.outcomes.each.with_index(1) { |outcome, index| outcome.id = index }
+      render partial: "studio/markets/preview", locals: { market: }
+    end
+
     def cancel
-      result = Markets::Cancel.call(market: @market)
-      redirect_with result, notice: "“#{@market.question}” was cancelled and every stake was refunded."
+      redirect_with Markets::Cancel.call(market: @market)
     end
 
     private
@@ -92,9 +95,9 @@ module Studio
         (Market::MAX_OUTCOMES - @market.outcomes.size).times { @market.outcomes.build }
       end
 
-      def redirect_with(result, notice:)
+      def redirect_with(result)
         if result.success?
-          redirect_to studio_markets_path, notice: notice.respond_to?(:call) ? notice.call : notice, status: :see_other
+          redirect_to studio_markets_path, status: :see_other
         else
           redirect_to studio_markets_path, alert: result.error, status: :see_other
         end
