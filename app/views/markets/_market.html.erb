@@ -1,7 +1,7 @@
 <%# locals: (market:, viewer_bet: nil, context: "feed", practice_pick: nil) %>
 <% server_now = Time.current %>
 <% phase = market.phase(server_now) %>
-<% practice = market.practice_for?(Current.user, viewer_bet) %>
+<% practice = market.practice_for?(Current.user, viewer_bet, server_now) %>
 <% practice_pick = nil unless practice %>
 <% practicing = practice && practice_pick.nil? %>
 <% card_url = card_market_path(market, context:, **(practice_pick ? practice_pick.to_params : {})) %>
@@ -50,7 +50,7 @@
         <p class="clip-card__pool">
           <strong><%= credits(market.total_pool) %></strong> in the pool · <%= pluralize(market.bets_count, "prediction") %>
         </p>
-        <% if practice %><p class="clip-card__practice">Practice round · no credits</p><% end %>
+        <% if practice %><p class="clip-card__practice"><%= phase == :locked ? "Locked · practice round, no credits" : "Practice round · no credits" %></p><% end %>
       </div>
     </div>
     <div class="clip-card__controls">

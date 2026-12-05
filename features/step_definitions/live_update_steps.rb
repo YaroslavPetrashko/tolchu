@@ -32,7 +32,7 @@ end
 When("the first live viewer drafts an invalid stake") do
   as_live_viewer("first") do
     input = live_card.find('input[name="stake"]', visible: :all)
-    input.send_keys([ :control, "a" ], :backspace, "1.5")
+    input.send_keys(TolchuWorld::SELECT_ALL, :backspace, "1.5")
   end
 end
 
@@ -40,7 +40,7 @@ When("the {word} live viewer predicts {string} for {int} credits") do |name, lab
   as_live_viewer(name) do
     within(live_card) do
       find("li.bet-pad__section", text: label).find("input[type=radio]", visible: :all).send_keys(:space)
-      find('input[name="stake"]', visible: :all).send_keys([ :control, "a" ], :backspace, amount.to_s)
+      find('input[name="stake"]', visible: :all).send_keys(TolchuWorld::SELECT_ALL, :backspace, amount.to_s)
       find("button.bet-pad__button").send_keys(:enter)
     end
     expect(live_card).to have_css(".bet-pill__pick", exact_text: label)
@@ -82,7 +82,7 @@ Then("every live viewer should see betting locked") do
   %w[first second guest].each do |name|
     as_live_viewer(name) do
       expect(page).to have_css("#market_#{@live_market.id}.clip-card--locked", wait: 10)
-      expect(live_card).to have_no_css("form.bet-pad--live")
+      expect(live_card).to have_no_css("form.bet-pad--live:not(.bet-pad--practice)")
     end
   end
 end
@@ -99,10 +99,11 @@ Then("the {word} live viewer should see a {word} prediction and their current ba
   end
 end
 
-Then("the live guest should see the result without any private balance or pick") do
+Then("the live guest should get a practice round without any private balance, pick or result") do
   as_live_viewer("guest") do
-    expect(page).to have_css("#market_#{@live_market.id}.clip-card--resolved", wait: 10)
-    expect(live_card).to have_no_css(".bet-pill, form.bet-pad--live")
+    expect(page).to have_css("#market_#{@live_market.id}.clip-card--resolved.clip-card--practice", wait: 10)
+    expect(live_card).to have_css("form.bet-pad--practice")
+    expect(live_card).to have_no_css(".bet-pill, .outcome--winner, .outcome__winner", visible: :all)
     expect(page).to have_no_css("#wallet-balance", visible: :all)
   end
 end

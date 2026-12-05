@@ -37,13 +37,17 @@
   <div class="bet-pad-slot">
     <div class="bet-pad bet-pad--review">
       <div class="bet-pad__result">
-        <span class="bet-pad__figure"><%= signed_credits(practice_pick.net) %><span class="bet-pad__unit" aria-hidden="true">◎</span><span class="visually-hidden"> practice credits</span></span>
+        <% if practice_pick.pending? %>
+          <span class="bet-pad__figure">locked</span>
+        <% else %>
+          <span class="bet-pad__figure"><%= signed_credits(practice_pick.net) %><span class="bet-pad__unit" aria-hidden="true">◎</span><span class="visually-hidden"> practice credits</span></span>
+        <% end %>
       </div>
       <div class="bet-pill-row">
         <p class="bet-pill bet-pill--<%= practice_pick.status %>">
           <span class="bet-pill__pick" title="<%= practice_pick.outcome.label %>"><%= practice_pick.outcome.label %></span>
           <span class="bet-pill__stake">Practice</span>
-          <span class="bet-pill__odds"><%= practice_pick.won? ? "Called it" : "Missed" %></span>
+          <span class="bet-pill__odds"><%= practice_pick.verdict %></span>
         </p>
       </div>
     </div>

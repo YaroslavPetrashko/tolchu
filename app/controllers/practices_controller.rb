@@ -1,4 +1,5 @@
-# Practice picks on clips that already have a result. Open to guests; nothing is written.
+# Practice picks on clips whose betting has closed, with or without a result yet.
+# Open to guests; nothing is written and no credits move.
 class PracticesController < ApplicationController
   allow_unauthenticated_access
 

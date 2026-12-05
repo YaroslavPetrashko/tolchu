@@ -78,32 +78,6 @@ ActiveRecord::Base.transaction do
   bet!(dan, jumper, "Buckets", 30)
   bet!(fan, jumper, "Brick", 20)
 
-  # Answer: Sticks the landing.
-  backflip = post_market(
-    creator: stunt_lab, question: "Will he stick the standing backflip?", clip_id: 41010, freeze_at: 3.2,
-    outcomes: [ "Sticks the landing", "Eats dirt" ], closes_in: 8.minutes, answer: "Sticks the landing",
-    description: "No mat, no spotter, sandy ground."
-  )
-  bet!(erin, backflip, "Eats dirt", 50)
-  bet!(frank, backflip, "Sticks the landing", 35)
-  bet!(grace, backflip, "Eats dirt", 15)
-
-  # Answer: Lands it.
-  board_flip = post_market(
-    creator: stunt_lab, question: "Does he land the board flip?", clip_id: 34382, freeze_at: 1.0,
-    outcomes: [ "Lands it", "Bails" ], closes_in: 9.minutes, answer: "Lands it"
-  )
-  bet!(alice, board_flip, "Bails", 20)
-  bet!(dan, board_flip, "Lands it", 45)
-
-  # Answer: Balances it on his head.
-  header = post_market(
-    creator: stunt_lab, question: "Keepy-uppy: what happens to the ball?", clip_id: 2923, freeze_at: 8.0,
-    outcomes: [ "Balances it on his head", "Drops it", "Keeps juggling" ], closes_in: 10.minutes, answer: "Balances it on his head"
-  )
-  bet!(bob, header, "Drops it", 30)
-  bet!(erin, header, "Keeps juggling", 20)
-
   bowling = post_market(
     creator: stunt_lab, question: "Strike, or pins left standing?", clip_id: 49117, freeze_at: 4.5,
     outcomes: [ "Strike", "Pins left standing" ], closes_in: 7.minutes, answer: "Pins left standing"

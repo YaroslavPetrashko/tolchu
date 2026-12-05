@@ -32,7 +32,7 @@ Given("my wallet becomes {int} credits outside the continuation feed") do |amoun
 end
 
 When("I leave an invalid stake draft in the first continuation clip") do
-  recovery_stake("Continuation clip 1?").send_keys([ :control, "a" ], :backspace, "1.5")
+  recovery_stake("Continuation clip 1?").send_keys(TolchuWorld::SELECT_ALL, :backspace, "1.5")
 end
 
 Then("the latest wallet should budget all {int} continuation clips at {int} credits") do |count, amount|

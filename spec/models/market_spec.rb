@@ -82,15 +82,22 @@ RSpec.describe Market do
     let(:market) { create(:market, :locked) }
     let(:fan) { create(:user) }
 
-    it "opens practice on a resolved market to guests and fans with no bet, but not to the creator" do
-      expect(market.practice_for?(nil, nil)).to be(false)
+    it "opens practice on a locked or resolved market to guests and fans with no bet, but not to the creator" do
+      [ {}, { status: "resolved", winning_outcome_id: market.outcomes.first.id } ].each do |change|
+        market.update_columns(change) if change.any?
 
-      market.update_columns(status: "resolved", winning_outcome_id: market.outcomes.first.id)
+        expect(market.practice_for?(nil, nil)).to be(true)
+        expect(market.practice_for?(fan, nil)).to be(true)
+        expect(market.practice_for?(fan, build(:bet, user: fan, market:))).to be(false)
+        expect(market.practice_for?(market.creator, nil)).to be(false)
+      end
+    end
 
-      expect(market.practice_for?(nil, nil)).to be(true)
-      expect(market.practice_for?(fan, nil)).to be(true)
-      expect(market.practice_for?(fan, build(:bet, user: fan, market:))).to be(false)
-      expect(market.practice_for?(market.creator, nil)).to be(false)
+    it "stays closed while real betting is open and opens when the deadline passes" do
+      open_market = create(:market)
+
+      expect(open_market.practice_for?(fan, nil)).to be(false)
+      expect(open_market.practice_for?(fan, nil, open_market.locks_at + 1.second)).to be(true)
     end
 
     it "stays closed on a cancelled market" do

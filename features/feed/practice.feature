@@ -33,3 +33,19 @@ Feature: Practice on clips that already have a result
     Given I am signed in as "alice"
     When I go to the feed
     Then "Will he land the kickflip?" should not be a practice round
+
+  Scenario: A locked clip takes a practice pick that waits for the result and never pays
+    Given "StuntLab" posted a playable clip "Does the board flip?" with outcomes "Flips" and "Slides" that freezes at 1.0 second
+    And "alice" has predicted "Flips" with 60 credits on "Does the board flip?"
+    And betting has closed on "Does the board flip?"
+    And I am signed in as "fan"
+    When I open the feed and keep it open
+    Then "Does the board flip?" should not take bets
+    When I pick "Flips" on "Does the board flip?" and press Enter on the bet button
+    Then my practice pick "Flips" on "Does the board flip?" should read "Pending"
+    And the clip for "Does the board flip?" should loop back at 1.0 second
+    When "Does the board flip?" is settled as "Flips"
+    And I reload the practice card for "Does the board flip?"
+    Then my practice pick "Flips" on "Does the board flip?" should read "Called it"
+    And "fan" should have 1,000 credits
+    And "Does the board flip?" should still have 1 predictions and 60 credits in the pool

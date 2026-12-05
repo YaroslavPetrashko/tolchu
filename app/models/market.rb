@@ -65,10 +65,11 @@ class Market < ApplicationRecord
     resolved? || cancelled?
   end
 
-  # A clip with a result can still be played for fun by anyone who has no real bet on it.
-  # The creator already knows the answer, so they see the result instead.
-  def practice_for?(viewer, bet)
-    resolved? && bet.nil? && viewer&.id != creator_id
+  # Once betting has closed, a clip can still be played for fun by anyone who has no real bet
+  # on it, whether or not the result is in. Practice never touches credits or the pool.
+  # The creator declares or already knows the answer, so they see the market as it is.
+  def practice_for?(viewer, bet, now = Time.current)
+    (resolved? || awaiting_result?(now)) && bet.nil? && viewer&.id != creator_id
   end
 
   # Records a step in the market's life (locked, resolved, cancelled) without

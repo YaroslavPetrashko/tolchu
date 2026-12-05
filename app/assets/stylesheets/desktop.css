@@ -129,6 +129,24 @@
   body.is-feed .session-bar__net.amount--up { color: var(--win); }
   body.is-feed .session-bar__net.amount--down { color: var(--loss); }
   body.is-feed a.session-bar__net { padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px; }
+  /* The end-of-feed note sits beside the navigation rail while the last clip is on screen,
+     instead of adding a block under the last video. */
+  body.is-feed .feed-end--done {
+    position: fixed; z-index: 3; left: calc(var(--app-rail-width) + 24px); bottom: 4px;
+    display: flex; align-items: baseline; gap: 10px; max-width: none; margin: 0; padding: 0;
+    text-align: left; font-size: 0.8rem; scroll-snap-align: none;
+    opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 200ms ease, visibility 200ms;
+  }
+  body.is-feed .feed-end--done p { margin: 0; }
+  body.is-feed .feed-end--done .btn { min-height: 0; padding: 0; border: 0; background: none; font-size: inherit; color: var(--accent); }
+  body.is-feed .clip-card.is-in-view + .feed-end--done { opacity: 1; visibility: visible; pointer-events: auto; }
+  @media (min-width: 1280px) {
+    body.is-feed .feed-end--done {
+      bottom: calc(96px + var(--panel-inset)); display: grid; gap: 12px; justify-items: start;
+      width: calc((100vw - var(--app-rail-width) - 824px) / 2 - 60px); max-width: 200px; font-size: 0.9rem;
+    }
+    body.is-feed .feed-end--done .btn { padding: 8px 14px; border: 1px solid var(--border); border-radius: 999px; color: var(--text); }
+  }
   body.is-feed .feed-step {
     position: fixed; z-index: 5; right: 12px; top: 50%; transform: translateY(-50%); display: grid; gap: 12px;
   }

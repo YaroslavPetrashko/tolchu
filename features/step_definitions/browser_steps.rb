@@ -22,8 +22,10 @@ end
 
 Then("{string} should not take bets") do |question|
   within(card_for(question)) do
-    expect(page).to have_css(".bet-pad__button.bet-pad__button--static", text: "Locked")
-    expect(page).to have_no_css("form.bet-pad--live")
+    expect(page).to have_content("Locked · practice round, no credits")
+    expect(page).to have_css("form.bet-pad--practice")
+    expect(page).to have_no_css("form.bet-pad--live:not(.bet-pad--practice)")
+    expect(page).to have_no_button("Place bet")
   end
 end
 
@@ -74,8 +76,8 @@ end
 Then("betting on {string} should close on screen when the countdown runs out") do |question|
   expect(page).to have_css("article.clip-card--locked", text: question, wait: 12)
   within(card_for(question)) do
-    expect(page).to have_css(".bet-pad__button--static", text: "Locked")
-    expect(page).to have_no_css("form.bet-pad--live")
+    expect(page).to have_content("Locked · practice round, no credits")
+    expect(page).to have_no_css("form.bet-pad--live:not(.bet-pad--practice)")
   end
 end
 

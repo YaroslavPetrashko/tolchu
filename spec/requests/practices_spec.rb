@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Practice predictions on settled clips" do
+RSpec.describe "Practice predictions on clips whose betting has closed" do
   let(:creator) { create(:user, username: "StuntLab") }
   let(:market) { create(:market, creator:, question: "Will he land the kickflip?", outcome_labels: [ "Lands it", "Bails" ]) }
   let(:bettor) { create(:user) }
@@ -132,18 +132,80 @@ RSpec.describe "Practice predictions on settled clips" do
     end
   end
 
-  it "does not open practice before the result is in" do
-    Markets::Lock.call(market:)
+  context "when betting is locked and the result is not in yet" do
+    before { Markets::Lock.call(market:) }
 
+    it "offers a practice pad on the locked clip" do
+      sign_in_as create(:user)
+      get root_path
+
+      expect(card[:class].split).to include("clip-card--practice", "clip-card--locked")
+      expect(card["data-clip-revealed-value"]).to eq("false")
+      expect(card.at_css("form.bet-pad--live")["action"]).to eq(market_practice_path(market))
+      expect(card.text).to include("Locked · practice round, no credits")
+      expect(card.css(".outcome__odds").size).to eq(2)
+    end
+
+    it "takes a practice pick as pending without saving a bet, moving credits or touching the pool" do
+      fan = create(:user)
+      sign_in_as fan
+
+      expect do
+        post market_practice_path(market), params: { outcome_id: outcome(market, "Bails").id, stake: 30, context: "feed" }, headers: turbo
+      end.not_to change { records }
+
+      expect(response).to have_http_status(:ok)
+      expect(card[:class].split).to include("clip-card--practice", "clip-card--locked", "clip-card--pending")
+      expect(card["data-clip-revealed-value"]).to eq("false")
+      expect(card.at_css(".bet-pad__figure").text).to eq("locked")
+      expect(card.at_css(".bet-pill").text).to include("Bails", "Practice", "Pending")
+      expect(card.at_css(".bet-pad__hint").text).to include("no credits are at stake")
+      expect(fan.reload.balance).to eq(1_000)
+      expect(fan.bets).to be_empty
+    end
+
+    it "shows whether the pending pick was right once the result is in, still paying nothing" do
+      fan = create(:user)
+      sign_in_as fan
+      pick = { practice: outcome(market, "Lands it").id, practice_stake: 20 }
+
+      get card_market_path(market, context: "feed", **pick), headers: turbo
+      expect(response.body).to include("clip-card--pending", "Pending")
+
+      Markets::Resolve.call(market: market.reload, winning_outcome_id: outcome(market, "Lands it").id)
+
+      expect { get card_market_path(market, context: "feed", **pick), headers: turbo }.not_to change { fan.reload.balance }
+      expect(response.body).to include("clip-card--won", "Called it")
+      expect(fan.ledger_entries.where(market:)).to be_empty
+    end
+
+    it "keeps real bettors on their real pending bet" do
+      sign_in_as bettor
+      get root_path
+
+      expect(card[:class].split).to include("clip-card--pending")
+      expect(card[:class].split).not_to include("clip-card--practice")
+      expect(card.at_css("form")).to be_nil
+    end
+  end
+
+  it "does not open practice while real betting is open or after a cancellation" do
     get root_path
     expect(card[:class].split).not_to include("clip-card--practice")
-    expect(response.body).not_to include("Practice bet")
 
     post market_practice_path(market), params: { outcome_id: outcome(market, "Lands it").id }, headers: turbo
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(card).to be_nil
+    expect(response.body).to include("Practice isn").and include("open on this clip")
 
-    get card_market_path(market, context: "feed", practice: outcome(market, "Lands it").id), headers: turbo
-    expect(response.body).not_to include("Called it", "Missed")
+    Markets::Cancel.call(market:)
+    post market_practice_path(market), params: { outcome_id: outcome(market, "Lands it").id }, headers: turbo
+    expect(response).to have_http_status(:unprocessable_entity)
+  end
+
+  it "opens practice the moment the deadline passes, before anyone locks the market" do
+    travel_to(market.locks_at + 1.second) do
+      get card_market_path(market, context: "feed"), headers: turbo
+      expect(response.body).to include("clip-card--practice", "Practice bet")
+    end
   end
 end

@@ -35,7 +35,7 @@ end
 
 When("I type stake {string} into the pad for {string}") do |value, question|
   input = recovery_stake(question)
-  input.send_keys([ :control, "a" ], :backspace)
+  input.send_keys(TolchuWorld::SELECT_ALL, :backspace)
   input.send_keys(value) unless value.empty?
 end
 

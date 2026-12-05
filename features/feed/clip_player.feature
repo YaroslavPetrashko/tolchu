@@ -24,7 +24,7 @@ Feature: Watch a clip and bet in a real browser
     When I go to the feed
     Then the clip for "Will he land the kickflip?" should loop back at 1.5 seconds
 
-  Scenario: Once betting has closed the clip follows the same rule, with no way to bet
+  Scenario: Once betting has closed the clip follows the same rule, with practice only
     Given the clip for "Will he land the kickflip?" has no freeze point
     And betting has closed on "Will he land the kickflip?"
     And I am signed in as "fan"

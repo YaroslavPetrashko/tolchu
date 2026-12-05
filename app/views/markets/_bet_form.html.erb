@@ -9,7 +9,7 @@
 <% max_stake = practice ? Bet::MAX_STAKE : (wallet_snapshot.fetch(:amount) + bet&.stake.to_i).clamp(0, Bet::MAX_STAKE) %>
 <% stake = [ bet&.stake || Bet::DEFAULT_STAKE, max_stake ].min %>
 <%= form_with url: practice ? market_practice_path(market) : (bet ? market_bet_path(market, bet) : market_bets_path(market)), method: bet ? :patch : :post,
-      class: "bet-pad bet-pad--live bet-pad--#{market.outcomes.size}",
+      class: [ "bet-pad", "bet-pad--live", "bet-pad--#{market.outcomes.size}", ("bet-pad--practice" if practice) ],
       html: { hidden:, aria: { label: "#{practice ? "Practice prediction" : "Prediction"} for: #{market.question}", describedby: dom_id(market, :bet_hint) } },
       data: {
         controller: "bet-pad",

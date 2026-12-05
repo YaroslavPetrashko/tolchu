@@ -1,7 +1,7 @@
 <% content_for :title, @market.question %>
 
 <%# While a practice round is waiting for a pick, the page must not give the result away. %>
-<% practicing = @market.practice_for?(Current.user, @viewer_bet) && @practice_pick.nil? %>
+<% practicing = @market.resolved? && @market.practice_for?(Current.user, @viewer_bet) && @practice_pick.nil? %>
 <div class="single-clip">
   <%= render "markets/market", market: @market, viewer_bet: @viewer_bet, context: "page", practice_pick: @practice_pick %>
 

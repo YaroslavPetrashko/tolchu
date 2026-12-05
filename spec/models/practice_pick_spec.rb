@@ -38,9 +38,23 @@ RSpec.describe PracticePick do
     expect(described_class.find(market: resolved, outcome_id: id, stake: -3).stake).to eq(Bet::MIN_STAKE)
   end
 
-  it "has nothing to say before the result is in or about another market's outcome" do
-    expect(described_class.find(market:, outcome_id: market.outcomes.first.id)).to be_nil
+  it "is pending on a locked market until the result is in" do
+    pick = described_class.find(market:, outcome_id: market.outcomes.first.id, stake: 25)
+
+    expect(pick).to have_attributes(pending?: true, won?: false, status: "pending", verdict: "Pending", net: nil, stake: 25)
+    expect(pick.message).to eq("Practice pick in. The result isn't out yet, and no credits are at stake.")
+
+    market.update_columns(status: "resolved", winning_outcome_id: market.outcomes.first.id)
+    expect(described_class.find(market: market.reload, outcome_id: market.outcomes.first.id)).to have_attributes(status: "won", verdict: "Called it")
+    expect(described_class.find(market:, outcome_id: market.outcomes.last.id)).to have_attributes(status: "lost", verdict: "Missed")
+  end
+
+  it "has nothing to say while real betting is open, on a cancelled market, or about another market's outcome" do
+    expect(described_class.find(market: create(:market), outcome_id: Outcome.last.id)).to be_nil
     expect(described_class.find(market: resolved, outcome_id: market.outcomes.first.id)).to be_nil
     expect(described_class.find(market: resolved, outcome_id: nil)).to be_nil
+
+    market.update_columns(status: "cancelled")
+    expect(described_class.find(market: market.reload, outcome_id: market.outcomes.first.id)).to be_nil
   end
 end

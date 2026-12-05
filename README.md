@@ -29,7 +29,7 @@ Demo accounts (password for all: `password123`):
 | Email | Role |
 |---|---|
 | `fan@tolchu.app` | Bettor with one pending, one won, and one lost prediction |
-| `stuntlab@tolchu.app` | Creator of the stunt clips (backflip, board flip, pool jump, keepy-uppy, horse jump) |
+| `stuntlab@tolchu.app` | Creator of the stunt clips (corgi, bowling, pool jump, horse jump and more) |
 | `courtvision@tolchu.app` | Creator of the basketball clips, with one older market waiting for a hand-declared result |
 
 1. **Sign up** (or use `fan@tolchu.app`). New accounts get 1,000 credits.

@@ -16,11 +16,11 @@ module CountdownRecoveryHelpers
       new MutationObserver(() => {
         const card = document.getElementById(cardId);
         if (card?.classList.contains("is-locked")) closed = true;
-        if (closed && card?.querySelector(".bet-pad--live button:enabled")) state.reopened = true;
+        if (closed && card?.querySelector(".bet-pad--live:not(.bet-pad--practice) button:enabled")) state.reopened = true;
       }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "disabled"] });
       const originalFetch = window.fetch.bind(window);
       document.addEventListener("submit", (event) => {
-        if (event.target.matches("form.bet-pad--live")) state.submissions += 1;
+        if (event.target.matches("form.bet-pad--live:not(.bet-pad--practice)")) state.submissions += 1;
       }, true);
       window.fetch = async (input, options) => {
         const url = input instanceof Request ? input.url : input;
@@ -175,8 +175,8 @@ end
 
 Then("the recovered countdown for {string} should show the locked card") do |question|
   expect(page).to have_css("article.clip-card--locked", text: question, wait: 12)
-  expect(card_for(question)).to have_no_css("form.bet-pad--live")
-  expect(card_for(question)).to have_css(".bet-pad__button--static", text: "Locked")
+  expect(card_for(question)).to have_no_css("form.bet-pad--live:not(.bet-pad--practice)")
+  expect(card_for(question)).to have_content("Locked · practice round, no credits")
 end
 
 Then("the countdown should have requested the card {int} time(s)") do |count|

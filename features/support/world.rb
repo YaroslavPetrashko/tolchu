@@ -1,5 +1,7 @@
 module TolchuWorld
   DEFAULT_PASSWORD = "password123".freeze
+  # Select-all in a field is Command+A in a Mac browser and Control+A everywhere else.
+  SELECT_ALL = [ (RUBY_PLATFORM.include?("darwin") ? :command : :control), "a" ].freeze
 
   def find_or_create_user(username, **attributes)
     User.find_by(username:) || FactoryBot.create(:user, username:, email_address: "#{username.downcase}@example.com",

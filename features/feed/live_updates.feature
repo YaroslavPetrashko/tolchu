@@ -21,7 +21,7 @@ Feature: Public market changes reach every open viewer
     When the creator resolves the watched live clip as "Yes"
     Then the first live viewer should see a won prediction and their current balance
     And the second live viewer should see a lost prediction and their current balance
-    And the live guest should see the result without any private balance or pick
+    And the live guest should get a practice round without any private balance, pick or result
 
   Scenario: Cancellation updates both bettors' refunds
     Given two signed-in viewers and a guest are watching a live clip
