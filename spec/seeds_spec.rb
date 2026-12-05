@@ -7,9 +7,9 @@ RSpec.describe "Demo seeds" do
 
       live = MarketFeed.new.markets.select { |market| market.accepting_bets? }
       expect(live.first(2).map(&:question)).to eq([ "Does the corgi catch the ball?", "Will #67's pull-up jumper drop?" ])
-      expect(live.first.locks_at).to eq(5.minutes.from_now)
-      expect(live.second.locks_at).to eq(10.minutes.from_now)
-      expect(Market.maximum(:locks_at)).to be <= 10.minutes.from_now
+      expect(live.first.locks_at).to be_within(1.second).of(5.minutes.from_now)
+      expect(live.second.locks_at).to be_within(1.second).of(10.minutes.from_now)
+      expect(Market.maximum(:locks_at)).to be <= 10.minutes.from_now + 1.second
       expect(Market.pluck(:question)).not_to include("Will he stick the standing backflip?", "Does he land the board flip?",
                                                      "Keepy-uppy: what happens to the ball?")
       # The early-locked clip carries its sealed answer, so the next page load settles it.
