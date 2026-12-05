@@ -41,6 +41,11 @@ Feature: Watch a clip and bet in a real browser
     Then the clip for "Will he land the kickflip?" should loop back after its ending
     And the clip for "Will he land the kickflip?" should loop back after its ending again
 
+  Scenario: The clip shows a timer counting down from no more than ten minutes
+    Given "Will he land the kickflip?" locks in 10 minutes
+    When I open the feed and keep it open
+    Then the timer on the clip for "Will he land the kickflip?" should count down from at most 10:00
+
   Scenario: Betting closes on screen when the countdown hits zero
     Given I am signed in as "fan"
     And "Will he land the kickflip?" locks in 4 seconds

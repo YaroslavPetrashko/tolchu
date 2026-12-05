@@ -212,6 +212,27 @@ RSpec.describe "Markets" do
       expect(response.body).to match(/bet-pad__button--static">\s*Yours\s*</)
     end
 
+    it "shows a countdown timer on a live clip, starting no higher than ten minutes" do
+      # Keep microseconds, or the frozen clock lands before the earlier market was created.
+      freeze_time(with_usec: true) do
+        fresh = create(:market, question: "Fresh ten minute clip?", betting_window_minutes: 10)
+        get root_path
+
+        document = Nokogiri::HTML5(response.body)
+        timer = document.at_css("#market_#{fresh.id} .clip-card__controls .clip-timer[data-countdown-target=clock]")
+        expect(timer.text).to eq("10:00")
+        expect(timer["role"]).to eq("timer")
+        expect(document.at_css("#market_#{market.id} .clip-timer").text).to eq("5:00")
+      end
+    end
+
+    it "drops the timer once betting has closed" do
+      Markets::Lock.call(market:)
+      get root_path
+
+      expect(response.body).not_to include("clip-timer")
+    end
+
     it "shows locked and settled markets with their state, keeping a settled result for the practice pick" do
       Markets::Lock.call(market:)
       settled = create(:market, question: "Penalty: left or right?", outcome_labels: %w[Left Right])

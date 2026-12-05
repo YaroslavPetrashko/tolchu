@@ -49,7 +49,7 @@ export default class extends Controller {
     const remaining = this.deadline - (this.serverTime + performance.now() - this.startedAt)
     if (remaining <= 0) return this.lock()
     if (this.hasLabelTarget) this.labelTarget.textContent = `Locks in ${this.format(remaining)}`
-    if (this.hasClockTarget) this.clockTarget.textContent = this.clock(remaining)
+    this.clockTargets.forEach((clock) => { clock.textContent = this.clock(remaining) })
     this.drainRings(remaining)
   }
 
@@ -58,7 +58,7 @@ export default class extends Controller {
     this.locked = true
     clearInterval(this.timer)
     if (this.hasLabelTarget) this.labelTarget.textContent = "Betting closed"
-    if (this.hasClockTarget) this.clockTarget.textContent = "0:00"
+    this.clockTargets.forEach((clock) => { clock.textContent = "0:00" })
     this.drainRings(0)
     this.element.classList.add("is-locked")
     this.element.querySelectorAll(".bet-pad--live button, .bet-pad--live input, .bet-pad--live select, .bet-pad--live textarea").forEach((control) => {

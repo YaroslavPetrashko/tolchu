@@ -190,3 +190,11 @@ end
 Then("the menu should offer {string}") do |link|
   expect(page).to have_css(".app-nav a", text: link)
 end
+
+Then("the timer on the clip for {string} should count down from at most {int}:{int}") do |question, minutes, seconds|
+  timer = card_for(question).find(".clip-card__controls .clip-timer")
+  to_seconds = ->(text) { text.split(":").map(&:to_i).then { |m, s| m * 60 + s } }
+  first = to_seconds.call(timer.text)
+  expect(first).to be_between(minutes * 60 + seconds - 15, minutes * 60 + seconds)
+  expect(settled { to_seconds.call(timer.text) < first }).to be(true)
+end

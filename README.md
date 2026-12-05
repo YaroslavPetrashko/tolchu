@@ -30,7 +30,7 @@ Demo accounts (password for all: `password123`):
 |---|---|
 | `fan@tolchu.app` | Bettor with one pending, one won, and one lost prediction |
 | `stuntlab@tolchu.app` | Creator of the stunt clips (corgi, bowling, pool jump, horse jump and more) |
-| `courtvision@tolchu.app` | Creator of the basketball clips, with one older market waiting for a hand-declared result |
+| `courtvision@tolchu.app` | Creator of the basketball clips, with one market locked early that settles itself on its sealed answer |
 
 1. **Sign up** (or use `fan@tolchu.app`). New accounts get 1,000 credits.
 2. **Scroll the feed.** Each clip plays up to its freeze point and loops back, with its question at the top. Under it, the bet pad
@@ -123,7 +123,7 @@ bin/dev                   # http://localhost:3000
 For an existing checkout, run `bundle install` and `bin/rails db:prepare` after pulling changes. This applies
 migrations without resetting existing users, predictions or ledgers.
 
-The demo's first live market locks 5 minutes after seeding and the rest stay open 6–10 minutes (no betting window runs longer than 10 minutes). Sealed results
+The demo's first live clip locks 5 minutes after seeding; the second and the rest open on the full 10-minute timer (no betting window runs longer than 10 minutes). Sealed results
 settle on requests or the scheduled sweep after that deadline. Re-running `bin/rails db:seed` skips existing demo
 creators and does not refresh expired markets. `bin/rails db:seed:replant` wipes the local data and reloads fresh
 demo markets while `bin/dev` keeps running. Never run it against a shared or production database.

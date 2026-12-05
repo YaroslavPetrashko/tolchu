@@ -199,7 +199,11 @@ a.session-bar__net:hover { text-decoration: none; }
 }
 .clip-card__pool strong { color: var(--text); }
 .clip-card__practice { color: var(--accent); font-weight: 600; }
-.clip-card__controls { position: absolute; z-index: 1; right: 0.6rem; bottom: 0.6rem; display: grid; gap: 0.4rem; }
+.clip-card__controls { position: absolute; z-index: 1; right: 0.6rem; bottom: 0.6rem; display: grid; justify-items: end; gap: 0.4rem; }
+.clip-timer {
+  padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: rgb(0 0 0 / 0.55);
+  color: var(--text); font-size: 0.9rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums;
+}
 
 .clip-card--review {
   border-color: var(--state);

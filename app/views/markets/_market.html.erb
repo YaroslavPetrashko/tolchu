@@ -54,6 +54,9 @@
       </div>
     </div>
     <div class="clip-card__controls">
+      <% if phase == :open %>
+        <span class="clip-timer" role="timer" aria-label="Time left to bet" data-countdown-target="clock"><%= lock_clock(market, now: server_now) %></span>
+      <% end %>
       <button type="button" class="clip-sound" data-action="clip#toggleSound" data-clip-target="soundButton" aria-label="Unmute clip" aria-pressed="false">
         <%= ui_icon :"sound-off", class: "clip-player-icon clip-player-icon--muted" %>
         <%= ui_icon :"sound-on", class: "clip-player-icon clip-player-icon--sound" %>
