@@ -40,7 +40,7 @@ export default class extends Controller {
   }
 
   play() {
-    if (this.isFrozen || this.userPaused || this.videoTarget.ended) return
+    if (this.userPaused) return
     if (this.videoTarget.readyState >= 1) this.alignStart()
     this.videoTarget.play().catch(() => this.renderPlayback())
   }
@@ -50,17 +50,8 @@ export default class extends Controller {
     this.renderPlayback()
   }
 
-  replay() {
-    this.userPaused = false
-    this.element.classList.remove("is-frozen", "is-ended")
-    this.videoTarget.currentTime = this.startsAtValue
-    this.play()
-  }
-
   togglePlayback() {
-    if (this.isFrozen || this.videoTarget.ended) {
-      this.replay()
-    } else if (this.videoTarget.paused) {
+    if (this.videoTarget.paused) {
       this.userPaused = false
       this.play()
     } else {
@@ -70,14 +61,14 @@ export default class extends Controller {
   }
 
   renderPlayback() {
-    const replay = this.isFrozen || this.videoTarget.ended
-    const paused = this.videoTarget.paused
+    // A clip that just reached its ending is about to loop, so it does not count as paused.
+    const paused = this.videoTarget.paused && !this.videoTarget.ended
     this.element.classList.toggle("is-paused", paused)
     if (this.hasPlaybackButtonTarget) {
-      const state = replay ? "replay" : (paused ? "play" : "pause")
+      const state = paused ? "play" : "pause"
       const changed = this.playbackButtonTarget.dataset.playbackState !== state
       this.playbackButtonTarget.dataset.playbackState = state
-      this.playbackButtonTarget.setAttribute("aria-label", replay ? "Replay clip" : (paused ? "Play clip" : "Pause clip"))
+      this.playbackButtonTarget.setAttribute("aria-label", paused ? "Play clip" : "Pause clip")
       if (changed) this.showPlayback()
     }
   }
@@ -86,11 +77,8 @@ export default class extends Controller {
     clearTimeout(this.playbackIdleTimer)
     if (!this.hasPlaybackButtonTarget) return
     const button = this.playbackButtonTarget
-    const feedback = button.dataset.playbackState !== "replay"
-    button.classList.toggle("is-active", feedback)
-    if (feedback) {
-      this.playbackIdleTimer = setTimeout(() => button.classList.remove("is-active"), 1200)
-    }
+    button.classList.add("is-active")
+    this.playbackIdleTimer = setTimeout(() => button.classList.remove("is-active"), 1200)
   }
 
   toggleSound() {
@@ -115,12 +103,11 @@ export default class extends Controller {
     this.alignStart()
     if (this.revealedValue) return
     const point = this.freezePoint
-    if (point !== null && this.videoTarget.currentTime >= point) this.freeze()
+    if (point !== null && this.videoTarget.currentTime >= point) this.loop()
   }
 
   ended() {
-    if (this.revealedValue) this.element.classList.add("is-ended")
-    this.renderPlayback()
+    this.loop()
   }
 
   watchFrames() {
@@ -129,22 +116,25 @@ export default class extends Controller {
 
     const check = (_now, metadata) => {
       const point = this.freezePoint
-      if (!this.revealedValue && point !== null && metadata.mediaTime >= point) this.freeze()
+      if (!this.revealedValue && point !== null && metadata.mediaTime >= point) this.loop()
       this.frameHandle = video.requestVideoFrameCallback(check)
     }
     this.frameHandle = video.requestVideoFrameCallback(check)
   }
 
-  freeze() {
+  // Clips never stop on their own: an unsettled clip jumps back to its start at the freeze
+  // point, a settled one after its ending. Only a deliberate pause or scrolling away stops it.
+  loop() {
     const video = this.videoTarget
-    video.pause()
-    const point = this.freezePoint
-    if (point !== null && Math.abs(video.currentTime - point) > 0.05) video.currentTime = point
-    this.element.classList.add("is-frozen")
+    if (video.seeking) return
+    this.element.dataset.clipLoopedAt = video.currentTime.toFixed(2)
+    this.element.dataset.clipLoops = Number(this.element.dataset.clipLoops || 0) + 1
+    video.currentTime = this.startsAtValue
+    if (this.element.classList.contains("is-in-view")) this.play()
     this.renderPlayback()
   }
 
-  // Where an unsettled clip stops, whether betting is open or closed: the creator's freeze
+  // Where an unsettled clip loops back, whether betting is open or closed: the creator's freeze
   // point, or the halfway mark when none was set (or it falls past the end), so the ending
   // is never shown before the result.
   get freezePoint() {
@@ -152,9 +142,5 @@ export default class extends Controller {
     const known = Number.isFinite(duration) && duration > 0
     if (this.freezeAtValue > 0 && !(known && this.freezeAtValue >= duration)) return this.freezeAtValue
     return known ? this.startsAtValue + (duration - this.startsAtValue) / 2 : null
-  }
-
-  get isFrozen() {
-    return this.element.classList.contains("is-frozen")
   }
 }

@@ -9,7 +9,7 @@ const HAPTICS = { raise: 8, lower: [ 5, 25, 5 ], fire: 20 }
 
 export default class extends Controller {
   static targets = [ "section", "input", "button", "submit", "stakeLabel", "modeLabel", "modeButton" ]
-  static values = { pools: Object, totalPool: Number, rakeRate: Number, min: Number, max: Number, refundableStake: Number }
+  static values = { pools: Object, totalPool: Number, rakeRate: Number, min: Number, max: Number, refundableStake: Number, practice: Boolean }
 
   connect() {
     this.mode = 1
@@ -20,7 +20,7 @@ export default class extends Controller {
     }
     const wallet = document.getElementById("wallet-balance")
     const balance = Number(wallet?.dataset.walletBalanceAmountValue)
-    if (Number.isInteger(balance) && balance >= 0) this.maximum = Math.min(100, balance + this.refundableStakeValue)
+    if (!this.practiceValue && Number.isInteger(balance) && balance >= 0) this.maximum = Math.min(100, balance + this.refundableStakeValue)
     this.normalizeStake()
     this.element.classList.add("is-enhanced")
     this.render()
@@ -50,7 +50,7 @@ export default class extends Controller {
   }
 
   updateBalance({ detail: { balance } }) {
-    if (!Number.isInteger(balance) || balance < 0) return
+    if (this.practiceValue || !Number.isInteger(balance) || balance < 0) return
     const maximum = Math.min(100, balance + this.refundableStakeValue)
     if (maximum === this.maximum) return
     this.maximum = maximum

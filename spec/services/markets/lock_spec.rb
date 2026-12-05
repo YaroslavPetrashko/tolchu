@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe Markets::Lock do
-  let(:market) { create(:market, locks_at: 30.minutes.from_now) }
+  let(:market) { create(:market, locks_at: 10.minutes.from_now) }
 
   it "closes betting immediately and records when" do
     freeze_time do

@@ -17,10 +17,9 @@ Feature: Post a market from a clip
       | Outcome 3                    | Bails before takeoff             |
     And I seal outcome 1 as the answer
     And I fill in the market form with:
-      | Hours   | 0  |
-      | Minutes | 15 |
+      | Minutes | 10 |
     And I press "Publish market"
-    Then I should see "Your market is live! Betting closes 15 minutes from now."
+    Then I should see "Your market is live! Betting closes 10 minutes from now."
     And my studio should list "Will she stick the landing?" as "Live"
     And the feed should include "Will she stick the landing?" with outcomes "Sticks it, Wipes out, Bails before takeoff"
 

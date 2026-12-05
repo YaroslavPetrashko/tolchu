@@ -4,7 +4,7 @@ FactoryBot.define do
     sequence(:question) { |n| "Will the trick land? ##{n}" }
     sequence(:video_url) { |n| "https://cdn.example.com/clips/trick-#{n}.mp4" }
     freeze_at { 4.5 }
-    locks_at { 15.minutes.from_now }
+    locks_at { 5.minutes.from_now }
 
     transient do
       outcome_labels { [ "Lands it", "Bails" ] }

@@ -1,25 +1,30 @@
-<%# locals: (market:, viewer_bet: nil, context: "feed") %>
+<%# locals: (market:, viewer_bet: nil, context: "feed", practice_pick: nil) %>
 <% server_now = Time.current %>
 <% phase = market.phase(server_now) %>
+<% practice = market.practice_for?(Current.user, viewer_bet) %>
+<% practice_pick = nil unless practice %>
+<% practicing = practice && practice_pick.nil? %>
+<% card_url = card_market_path(market, context:, **(practice_pick ? practice_pick.to_params : {})) %>
 <%= tag.article id: dom_id(market),
-      class: [ "clip-card", "clip-card--#{phase}", ("clip-card--review clip-card--#{viewer_bet.status}" if viewer_bet) ],
+      class: [ "clip-card", "clip-card--#{phase}", ("clip-card--review clip-card--#{viewer_bet.status}" if viewer_bet),
+               ("clip-card--practice" if practice), ("clip-card--review clip-card--#{practice_pick.status}" if practice_pick) ],
       data: {
         controller: "clip countdown live-market",
         live_market_id_value: market.id,
         live_market_phase_value: phase,
         live_market_revision_value: MarketUpdatesChannel.revision(market, phase:),
         live_market_bet_value: viewer_bet && [viewer_bet.id, viewer_bet.stake, viewer_bet.outcome_id, viewer_bet.status, viewer_bet.payout].join(":"),
-        live_market_url_value: card_market_path(market, context:),
+        live_market_url_value: card_url,
         clip_freeze_at_value: market.freeze_at.to_f,
         clip_starts_at_value: market.starts_at.to_f,
-        clip_revealed_value: phase == :resolved,
+        clip_revealed_value: phase == :resolved && !practicing,
         countdown_locks_at_value: market.locks_at.iso8601(3),
         countdown_live_value: phase == :open,
         countdown_viewer_value: Current.user&.id,
         countdown_bet_value: viewer_bet && [ viewer_bet.id, viewer_bet.stake, viewer_bet.outcome_id, viewer_bet.status, viewer_bet.payout ].join(":"),
         countdown_opens_at_value: market.created_at.iso8601,
         countdown_server_now_value: server_now.iso8601(3),
-        countdown_refresh_url_value: card_market_path(market, context:)
+        countdown_refresh_url_value: card_url
       } do %>
   <% if context == "feed" %>
     <canvas class="clip-card__ambient" width="32" height="48" data-clip-target="ambient" aria-hidden="true"></canvas>
@@ -34,7 +39,6 @@
       <span class="clip-playback__symbol">
         <%= ui_icon :play, class: "clip-player-icon clip-player-icon--play" %>
         <%= ui_icon :pause, class: "clip-player-icon clip-player-icon--pause" %>
-        <%= ui_icon :replay, class: "clip-player-icon clip-player-icon--replay" %>
       </span>
     </button>
     <div class="clip-card__details">
@@ -46,6 +50,7 @@
         <p class="clip-card__pool">
           <strong><%= credits(market.total_pool) %></strong> in the pool · <%= pluralize(market.bets_count, "prediction") %>
         </p>
+        <% if practice %><p class="clip-card__practice">Practice round · no credits</p><% end %>
       </div>
     </div>
     <div class="clip-card__controls">
@@ -56,8 +61,9 @@
     </div>
   </div>
 
-  <%= render "markets/bet_pad", market:, viewer_bet:, context:, phase: %>
-  <%= render "markets/bet_hint", market:, message: (flash[:bet_error] if flash[:bet_error_market_id] == market.id) %>
+  <%= render "markets/bet_pad", market:, viewer_bet:, context:, phase:, practice:, practice_pick: %>
+  <%= render "markets/bet_hint", market:, message: (flash[:bet_error] if flash[:bet_error_market_id] == market.id) || practice_pick&.message,
+             error: practice_pick.nil? %>
   <div data-countdown-target="retry" hidden>
     <button type="button" class="btn btn--small" data-action="countdown#retry">Retry update</button>
   </div>

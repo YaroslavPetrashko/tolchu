@@ -57,15 +57,45 @@ RSpec.describe Market do
       expect(market.errors.full_messages).to include("Betting deadline must be in the future")
     end
 
-    it "accepts custom betting windows between one minute and 72 hours" do
+    it "accepts custom betting windows between one and ten minutes" do
       expect(build(:market, betting_window_minutes: 7)).to be_valid
-      expect(build(:market, betting_window_minutes: 4_320)).to be_valid
+      expect(build(:market, betting_window_minutes: 10)).to be_valid
       expect(build(:market, betting_window_minutes: 0)).not_to be_valid
-      expect(build(:market, betting_window_minutes: 4_321)).not_to be_valid
+      market = build(:market, betting_window_minutes: 11)
+      expect(market).not_to be_valid
+      expect(market.errors.full_messages).to include("Betting window must be between 1 and 10 minutes")
+    end
+
+    it "rejects a deadline more than ten minutes away, however it is set" do
+      expect(build(:market, locks_at: 10.minutes.from_now)).to be_valid
+      market = build(:market, locks_at: 11.minutes.from_now)
+      expect(market).not_to be_valid
+      expect(market.errors.full_messages).to include("Betting deadline can't be more than 10 minutes away")
     end
 
     it "only accepts known statuses" do
       expect(build(:market, status: "paused")).not_to be_valid
+    end
+  end
+
+  describe "#practice_for?" do
+    let(:market) { create(:market, :locked) }
+    let(:fan) { create(:user) }
+
+    it "opens practice on a resolved market to guests and fans with no bet, but not to the creator" do
+      expect(market.practice_for?(nil, nil)).to be(false)
+
+      market.update_columns(status: "resolved", winning_outcome_id: market.outcomes.first.id)
+
+      expect(market.practice_for?(nil, nil)).to be(true)
+      expect(market.practice_for?(fan, nil)).to be(true)
+      expect(market.practice_for?(fan, build(:bet, user: fan, market:))).to be(false)
+      expect(market.practice_for?(market.creator, nil)).to be(false)
+    end
+
+    it "stays closed on a cancelled market" do
+      market.update_columns(status: "cancelled")
+      expect(market.practice_for?(fan, nil)).to be(false)
     end
   end
 
@@ -75,16 +105,16 @@ RSpec.describe Market do
     it "turns the betting window into a lock time" do
       freeze_time do
         market = creator.created_markets.create!(
-          question: "Will it land?", video_url: "https://cdn.example.com/a.mp4", betting_window_minutes: 60,
+          question: "Will it land?", video_url: "https://cdn.example.com/a.mp4", betting_window_minutes: 10,
           outcomes_attributes: [ { label: "Yes" }, { label: "No" } ]
         )
-        expect(market.locks_at).to eq(1.hour.from_now)
+        expect(market.locks_at).to eq(10.minutes.from_now)
       end
     end
 
     it "ignores blank outcome fields and numbers the rest in order" do
       market = creator.created_markets.create!(
-        question: "Will it land?", video_url: "https://cdn.example.com/a.mp4", betting_window_minutes: 15,
+        question: "Will it land?", video_url: "https://cdn.example.com/a.mp4", betting_window_minutes: 10,
         outcomes_attributes: [ { label: "Yes" }, { label: "" }, { label: "No" }, { label: " " } ]
       )
       expect(market.outcomes.map { |o| [ o.label, o.position ] }).to eq([ [ "Yes", 0 ], [ "No", 1 ] ])

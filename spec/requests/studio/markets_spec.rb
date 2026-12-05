@@ -8,7 +8,7 @@ RSpec.describe "Studio markets" do
         question: "Will she stick the landing?",
         video_url: "https://cdn.example.com/flip.mp4",
         freeze_at: "4.5",
-        betting_window_minutes: "15",
+        betting_window_minutes: "10",
         description: "Backflip off the ledge",
         outcomes_attributes: { "0" => { label: "Sticks it" }, "1" => { label: "Wipes out" }, "2" => { label: "" }, "3" => { label: "" } },
         sealed_answer: "1"
@@ -121,11 +121,11 @@ RSpec.describe "Studio markets" do
           expect { post studio_markets_path, params: market_params }.to change(Market, :count).by(1)
 
           market = creator.created_markets.sole
-          expect(market).to have_attributes(question: "Will she stick the landing?", freeze_at: 4.5, locks_at: 15.minutes.from_now)
+          expect(market).to have_attributes(question: "Will she stick the landing?", freeze_at: 4.5, locks_at: 10.minutes.from_now)
           expect(market.outcomes.map(&:label)).to eq([ "Sticks it", "Wipes out" ])
           expect(market.sealed_winner.label).to eq("Wipes out")
           expect(response).to redirect_to(studio_markets_path)
-          expect(flash[:notice]).to eq("Your market is live! Betting closes 15 minutes from now.")
+          expect(flash[:notice]).to eq("Your market is live! Betting closes 10 minutes from now.")
         end
       end
 

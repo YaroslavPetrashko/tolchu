@@ -16,7 +16,7 @@ RSpec.describe MarketFeed, "pagination" do
 
   it "continues through phase boundaries and tied deadlines without repeating clips" do
     freeze_time do
-      open_markets = create_list(:market, 15, locks_at: 1.hour.from_now)
+      open_markets = create_list(:market, 15, locks_at: 10.minutes.from_now)
       locked = create_list(:market, 4, :locked)
       resolved = create_list(:market, 4, :locked)
       resolved.each { |market| market.update_columns(status: "resolved", resolved_at: 2.minutes.ago) }

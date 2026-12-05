@@ -1,4 +1,4 @@
-<%# locals: (market:, viewer_bet:, context:, phase:) %>
+<%# locals: (market:, viewer_bet:, context:, phase:, practice: false, practice_pick: nil) %>
 <% bettable = phase == :open && viewer_bet.nil? && Current.user && !Current.user.creator_of?(market) %>
 
 <% if viewer_bet %>
@@ -33,6 +33,23 @@
   <% end %>
 <% elsif bettable %>
   <%= render "markets/bet_form", market:, context: %>
+<% elsif practice_pick %>
+  <div class="bet-pad-slot">
+    <div class="bet-pad bet-pad--review">
+      <div class="bet-pad__result">
+        <span class="bet-pad__figure"><%= signed_credits(practice_pick.net) %><span class="bet-pad__unit" aria-hidden="true">◎</span><span class="visually-hidden"> practice credits</span></span>
+      </div>
+      <div class="bet-pill-row">
+        <p class="bet-pill bet-pill--<%= practice_pick.status %>">
+          <span class="bet-pill__pick" title="<%= practice_pick.outcome.label %>"><%= practice_pick.outcome.label %></span>
+          <span class="bet-pill__stake">Practice</span>
+          <span class="bet-pill__odds"><%= practice_pick.won? ? "Called it" : "Missed" %></span>
+        </p>
+      </div>
+    </div>
+  </div>
+<% elsif practice %>
+  <%= render "markets/bet_form", market:, context:, practice: true %>
 <% else %>
   <div class="bet-pad bet-pad--<%= market.outcomes.size %>">
     <%= render "markets/pad_sections", market:, selectable: false %>

@@ -1,50 +1,45 @@
 @javascript
 Feature: Watch a clip and bet in a real browser
   As a fan watching the feed on my phone
-  I want the clip to stop before the action and the bet pad to respond as I use it
+  I want the clip to loop back before the action and the bet pad to respond as I use it
   So that I predict with full context, never see the result early, and never lose my place
 
   Background:
     Given a creator "StuntLab" exists
     And "StuntLab" posted a playable clip "Will he land the kickflip?" with outcomes "Lands it" and "Bails" that freezes at 1.0 second
 
-  Scenario: The clip freezes right before the action
+  Scenario: The clip loops back right before the action
     When I go to the feed
-    Then the clip for "Will he land the kickflip?" should freeze at 1.0 second
-    And the clip for "Will he land the kickflip?" should still be frozen a moment later
+    Then the clip for "Will he land the kickflip?" should loop back at 1.0 second
+    And the clip for "Will he land the kickflip?" should keep looping without showing past 1.0 second
 
-  Scenario: A clip with no freeze point stops at its halfway mark
+  Scenario: A clip with no freeze point loops back at its halfway mark
     Given the clip for "Will he land the kickflip?" has no freeze point
     When I go to the feed
-    Then the clip for "Will he land the kickflip?" should freeze at 1.5 seconds
-    And the clip for "Will he land the kickflip?" should still be frozen a moment later
+    Then the clip for "Will he land the kickflip?" should loop back at 1.5 seconds
+    And the clip for "Will he land the kickflip?" should keep looping without showing past 1.5 seconds
 
   Scenario: A freeze point past the end of the clip also falls back to halfway
     Given the clip for "Will he land the kickflip?" has a freeze point of 10.0 seconds
     When I go to the feed
-    Then the clip for "Will he land the kickflip?" should freeze at 1.5 seconds
-
-  Scenario: Replaying a clip with no freeze point stops at halfway again
-    Given the clip for "Will he land the kickflip?" has no freeze point
-    When I go to the feed
-    Then the clip for "Will he land the kickflip?" should freeze at 1.5 seconds
-    When I replay the clip for "Will he land the kickflip?"
-    Then the clip for "Will he land the kickflip?" should freeze at 1.5 seconds
+    Then the clip for "Will he land the kickflip?" should loop back at 1.5 seconds
 
   Scenario: Once betting has closed the clip follows the same rule, with no way to bet
     Given the clip for "Will he land the kickflip?" has no freeze point
     And betting has closed on "Will he land the kickflip?"
     And I am signed in as "fan"
     When I go to the feed
-    Then the clip for "Will he land the kickflip?" should freeze at 1.5 seconds
-    And the clip for "Will he land the kickflip?" should still be frozen a moment later
+    Then the clip for "Will he land the kickflip?" should loop back at 1.5 seconds
+    And the clip for "Will he land the kickflip?" should keep looping without showing past 1.5 seconds
     And "Will he land the kickflip?" should not take bets
 
-  Scenario: A settled clip plays through to the ending
+  Scenario: A settled clip plays through the ending and starts over
     Given the clip for "Will he land the kickflip?" has no freeze point
     And "Will he land the kickflip?" has been settled as "Lands it"
+    And I am signed in as "StuntLab"
     When I go to the feed
-    Then the clip for "Will he land the kickflip?" should play through to the end
+    Then the clip for "Will he land the kickflip?" should loop back after its ending
+    And the clip for "Will he land the kickflip?" should loop back after its ending again
 
   Scenario: Betting closes on screen when the countdown hits zero
     Given I am signed in as "fan"

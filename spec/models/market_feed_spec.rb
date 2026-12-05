@@ -4,8 +4,8 @@ RSpec.describe MarketFeed do
   let(:viewer) { create(:user) }
 
   it "lists open markets (closing soonest first), then markets awaiting results, then recent results" do
-    later = create(:market, locks_at: 2.hours.from_now)
-    sooner = create(:market, locks_at: 5.minutes.from_now)
+    later = create(:market, locks_at: 9.minutes.from_now)
+    sooner = create(:market, locks_at: 2.minutes.from_now)
     locked = create(:market, :locked)
     expired = create(:market, :expired)
     resolved = create(:market, :locked)
@@ -58,9 +58,9 @@ RSpec.describe MarketFeed do
   end
 
   it "shows a shared clip only once, using the open market that closes soonest" do
-    later = create(:market, locks_at: 2.hours.from_now)
-    sooner = create(:market, :legacy_duplicate, video_url: later.video_url, locks_at: 5.minutes.from_now)
-    different = create(:market, locks_at: 3.hours.from_now)
+    later = create(:market, locks_at: 9.minutes.from_now)
+    sooner = create(:market, :legacy_duplicate, video_url: later.video_url, locks_at: 2.minutes.from_now)
+    different = create(:market, locks_at: 10.minutes.from_now)
 
     expect(described_class.new.markets).to eq([ sooner, different ])
   end

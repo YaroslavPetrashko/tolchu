@@ -212,7 +212,7 @@ RSpec.describe "Markets" do
       expect(response.body).to match(/bet-pad__button--static">\s*Yours\s*</)
     end
 
-    it "shows locked and settled markets with their state" do
+    it "shows locked and settled markets with their state, keeping a settled result for the practice pick" do
       Markets::Lock.call(market:)
       settled = create(:market, question: "Penalty: left or right?", outcome_labels: %w[Left Right])
       Markets::Lock.call(market: settled)
@@ -220,7 +220,8 @@ RSpec.describe "Markets" do
 
       get root_path
 
-      expect(response.body).to include("clip-card--locked", "clip-card--resolved", "outcome--winner")
+      expect(response.body).to include("clip-card--locked", "clip-card--resolved", "clip-card--practice")
+      expect(response.body).not_to include("outcome--winner")
       expect(response.body).not_to include("badge--")
     end
 

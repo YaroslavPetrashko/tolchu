@@ -160,10 +160,8 @@
         <section class="studio-composer__section" aria-label="Betting settings">
           <fieldset class="field studio-composer__duration-field">
             <legend>Betting window</legend>
-            <% hours, minutes = @market.betting_window_minutes.to_i.divmod(60) %>
             <div class="studio-composer__duration">
-              <label><%= number_field_tag "market[betting_hours]", hours, min: 0, max: 72, step: 1, required: true, inputmode: "numeric", data: { studio_composer_target: "durationHours" } %><span>Hours</span></label>
-              <label><%= number_field_tag "market[betting_minutes]", minutes, min: 0, max: 59, step: 1, required: true, inputmode: "numeric", data: { studio_composer_target: "durationMinutes" } %><span>Minutes</span></label>
+              <label><%= number_field_tag "market[betting_window_minutes]", @market.betting_window_minutes.to_i, min: Market::BETTING_WINDOW_RANGE.min, max: Market::BETTING_WINDOW_RANGE.max, step: 1, required: true, inputmode: "numeric", data: { studio_composer_target: "durationMinutes" } %><span>Minutes (<%= Market::MAX_BETTING_WINDOW_MINUTES %> max)</span></label>
             </div>
           </fieldset>
 

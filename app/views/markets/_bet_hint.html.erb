@@ -1,2 +1,2 @@
-<%# locals: (market:, message: nil) %>
-<p id="<%= dom_id(market, :bet_hint) %>" class="bet-pad__hint<%= " bet-pad__hint--error" if message %>" role="status"><%= message %></p>
+<%# locals: (market:, message: nil, error: true) %>
+<p id="<%= dom_id(market, :bet_hint) %>" class="bet-pad__hint<%= message && (error ? " bet-pad__hint--error" : " bet-pad__hint--note") %>" role="status"><%= message %></p>

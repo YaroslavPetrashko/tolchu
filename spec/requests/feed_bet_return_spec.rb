@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "HTML prediction returns on a continued feed" do
   let(:fan) { create(:user) }
-  let(:market) { create(:market, locks_at: 2.hours.from_now) }
+  let(:market) { create(:market, locks_at: 10.minutes.from_now) }
 
   before do
     create_list(:market, 13)

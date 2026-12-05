@@ -27,7 +27,7 @@ module TolchuWorld
     Market.find_by!(question:)
   end
 
-  def post_market(creator:, question:, outcomes: [ "Yes", "No" ], locks_in: 15.minutes)
+  def post_market(creator:, question:, outcomes: [ "Yes", "No" ], locks_in: 5.minutes)
     FactoryBot.create(:market, creator:, question:, outcome_labels: outcomes, locks_at: locks_in.from_now)
   end
 

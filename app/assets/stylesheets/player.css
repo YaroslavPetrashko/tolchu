@@ -9,12 +9,10 @@
   background: rgb(0 0 0 / 0.55); color: var(--text); border-radius: 50%;
 }
 .clip-playback__symbol { width: 56px; height: 56px; opacity: 0; transition: opacity 150ms ease; }
-.clip-playback[data-playback-state="replay"] .clip-playback__symbol,
 .clip-playback.is-active .clip-playback__symbol { opacity: 1; }
 .clip-playback .clip-player-icon, .clip-sound .clip-player-icon { display: none; }
 .clip-playback[data-playback-state="play"] .clip-player-icon--play,
 .clip-playback[data-playback-state="pause"] .clip-player-icon--pause,
-.clip-playback[data-playback-state="replay"] .clip-player-icon--replay,
 .clip-sound[aria-pressed="false"] .clip-player-icon--muted,
 .clip-sound[aria-pressed="true"] .clip-player-icon--sound { display: block; }
 .clip-sound { width: 44px; height: 44px; cursor: pointer; touch-action: manipulation; }

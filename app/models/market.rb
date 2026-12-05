@@ -5,7 +5,9 @@ class Market < ApplicationRecord
   MAX_OUTCOMES = 4
   MAX_CLIP_SIZE = 100.megabytes
   CLIP_CONTENT_TYPES = %w[video/mp4 video/webm video/quicktime].freeze
-  BETTING_WINDOW_RANGE = (1..4_320).freeze
+  # Results have to come fast, so no betting window runs longer than ten minutes.
+  MAX_BETTING_WINDOW_MINUTES = 10
+  BETTING_WINDOW_RANGE = (1..MAX_BETTING_WINDOW_MINUTES).freeze
 
   belongs_to :creator, class_name: "User", inverse_of: :created_markets
   belongs_to :winning_outcome, class_name: "Outcome", optional: true
@@ -32,9 +34,10 @@ class Market < ApplicationRecord
   validates :starts_at, numericality: { greater_than_or_equal_to: 0, less_than: 600 }
   validate :clip_start_must_precede_freeze
   validates :locks_at, presence: true
-  validates :betting_window_minutes, inclusion: { in: BETTING_WINDOW_RANGE, message: "must be between 1 minute and 72 hours" },
+  validates :betting_window_minutes, inclusion: { in: BETTING_WINDOW_RANGE, message: "must be between 1 and #{MAX_BETTING_WINDOW_MINUTES} minutes" },
                                      allow_nil: true
   validate :locks_at_must_be_in_the_future, on: :create
+  validate :locks_at_must_be_within_the_longest_window, on: :create
   validate :outcome_count_within_limits
   validate :outcome_labels_must_be_unique
   validate :sealed_answer_must_be_an_outcome, on: :create
@@ -60,6 +63,12 @@ class Market < ApplicationRecord
 
   def settled?
     resolved? || cancelled?
+  end
+
+  # A clip with a result can still be played for fun by anyone who has no real bet on it.
+  # The creator already knows the answer, so they see the result instead.
+  def practice_for?(viewer, bet)
+    resolved? && bet.nil? && viewer&.id != creator_id
   end
 
   # Records a step in the market's life (locked, resolved, cancelled) without
@@ -148,6 +157,12 @@ class Market < ApplicationRecord
 
     def locks_at_must_be_in_the_future
       errors.add(:locks_at, "must be in the future") if locks_at.present? && locks_at <= Time.current
+    end
+
+    def locks_at_must_be_within_the_longest_window
+      return unless locks_at.present? && locks_at > Time.current + MAX_BETTING_WINDOW_MINUTES.minutes
+
+      errors.add(:locks_at, "can't be more than #{MAX_BETTING_WINDOW_MINUTES} minutes away")
     end
 
     def outcome_count_within_limits

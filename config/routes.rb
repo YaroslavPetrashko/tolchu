@@ -9,6 +9,7 @@ Rails.application.routes.draw do
   resources :markets, only: %i[index show] do
     get :card, on: :member
     resources :bets, only: %i[create update]
+    resource :practice, only: :create
   end
   resource :wallet, only: :show
 

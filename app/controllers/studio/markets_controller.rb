@@ -29,7 +29,7 @@ module Studio
     end
 
     def new
-      @market = Current.user.created_markets.build(betting_window_minutes: 15, freeze_at: 0)
+      @market = Current.user.created_markets.build(betting_window_minutes: 5, freeze_at: 0)
       build_blank_outcomes
     end
 
@@ -120,12 +120,10 @@ module Studio
       end
 
       def market_params
-        attributes = params.expect(market: [ :question, :description, :video_url, :starts_at, :freeze_at, :betting_window_minutes, :betting_hours, :betting_minutes,
+        attributes = params.expect(market: [ :question, :description, :video_url, :starts_at, :freeze_at, :betting_window_minutes,
                                 outcomes_attributes: [ [ :label ] ] ])
-        if attributes.key?(:betting_hours) || attributes.key?(:betting_minutes)
-          hours = Integer(attributes.delete(:betting_hours), exception: false)
-          minutes = Integer(attributes.delete(:betting_minutes), exception: false)
-          attributes[:betting_window_minutes] = hours&.between?(0, 72) && minutes&.between?(0, 59) ? hours * 60 + minutes : 0
+        if attributes.key?(:betting_window_minutes)
+          attributes[:betting_window_minutes] = Integer(attributes[:betting_window_minutes], exception: false) || 0
         end
         attributes
       end

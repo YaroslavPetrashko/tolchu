@@ -43,7 +43,7 @@ RSpec.describe "Studio composer assistance" do
     end
 
     it "renders the local feed player and disabled prediction pad without persisting state" do
-      attributes = { question: "Will it land?", starts_at: 1, freeze_at: 2, betting_window_minutes: 60,
+      attributes = { question: "Will it land?", starts_at: 1, freeze_at: 2, betting_window_minutes: 10,
                      outcomes_attributes: { "0" => { label: "Yes" }, "1" => { label: "No" } } }
       counts = -> { [ Market.count, Outcome.count, ActiveStorage::Blob.count, LedgerEntry.count ] }
 
@@ -64,27 +64,27 @@ RSpec.describe "Studio composer assistance" do
     it "rejects previews with an unsupported betting window or too few outcomes" do
       post preview_studio_markets_path, params: { market: { betting_window_minutes: 0, outcomes_attributes: [ { label: "Yes" }, { label: "No" } ] } }
       expect(response).to have_http_status(:unprocessable_entity)
-      post preview_studio_markets_path, params: { market: { betting_window_minutes: 15, outcomes_attributes: [ { label: "Yes" } ] } }
+      post preview_studio_markets_path, params: { market: { betting_window_minutes: 10, outcomes_attributes: [ { label: "Yes" } ] } }
       expect(response).to have_http_status(:unprocessable_entity)
     end
 
-    it "publishes a duration entered in hours and minutes" do
+    it "publishes the betting window entered in minutes" do
       freeze_time do
         post studio_markets_path, params: { market: {
           question: "Will it land?", video_url: "https://example.com/custom-duration.mp4", freeze_at: 2,
-          betting_hours: "1", betting_minutes: "7", sealed_answer: "0",
+          betting_window_minutes: "7", sealed_answer: "0",
           outcomes_attributes: { "0" => { label: "Yes" }, "1" => { label: "No" } }
         } }
 
         expect(response).to redirect_to(studio_markets_path)
-        expect(creator.created_markets.sole.locks_at).to eq(67.minutes.from_now)
+        expect(creator.created_markets.sole.locks_at).to eq(7.minutes.from_now)
       end
     end
 
-    it "rejects malformed and out-of-range duration components" do
-      [ [ "0", "0" ], [ "1.5", "0" ], [ "1", "60" ], [ "-1", "15" ], [ "72", "1" ] ].each do |hours, minutes|
+    it "rejects malformed betting windows and anything over ten minutes" do
+      [ "0", "1.5", "-1", "11", "60", "soon" ].each do |minutes|
         post preview_studio_markets_path, params: { market: {
-          betting_hours: hours, betting_minutes: minutes,
+          betting_window_minutes: minutes,
           outcomes_attributes: [ { label: "Yes" }, { label: "No" } ]
         } }
         expect(response).to have_http_status(:unprocessable_entity)
@@ -94,18 +94,18 @@ RSpec.describe "Studio composer assistance" do
     it "persists the chosen start and betting window when publishing" do
       freeze_time do
         post studio_markets_path, params: { market: { question: "Will it land?", video_url: "https://cdn.example.com/trim.mp4",
-          starts_at: 1.25, freeze_at: 3.5, betting_window_minutes: 60, sealed_answer: "0",
+          starts_at: 1.25, freeze_at: 3.5, betting_window_minutes: 10, sealed_answer: "0",
           outcomes_attributes: { "0" => { label: "Yes" }, "1" => { label: "No" } } } }
 
         expect(response).to redirect_to(studio_markets_path)
-        expect(creator.created_markets.sole).to have_attributes(starts_at: 1.25, freeze_at: 3.5, locks_at: 60.minutes.from_now)
+        expect(creator.created_markets.sole).to have_attributes(starts_at: 1.25, freeze_at: 3.5, locks_at: 10.minutes.from_now)
       end
     end
 
     it "rejects a published clip whose start follows its freeze point" do
       expect do
         post studio_markets_path, params: { market: { question: "Will it land?", video_url: "https://cdn.example.com/trim.mp4",
-          starts_at: 4, freeze_at: 3, betting_window_minutes: 15, sealed_answer: "0",
+          starts_at: 4, freeze_at: 3, betting_window_minutes: 10, sealed_answer: "0",
           outcomes_attributes: { "0" => { label: "Yes" }, "1" => { label: "No" } } } }
       end.not_to change(Market, :count)
 

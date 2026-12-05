@@ -1,6 +1,6 @@
 # Tolchu: know what happens next? Bet on it.
 
-Tolchu embeds **parimutuel micro-betting** in a feed of short video clips. Each clip freezes right before the
+Tolchu embeds **parimutuel micro-betting** in a feed of short video clips. Each clip loops up to the moment right before the
 action ("Will the free throw go in?"). You flick one button toward one of 2–4 outcomes, betting locks before the
 play, and the card turns green or red once it settles. All stakes go into one shared pool. Correct predictions
 split it in proportion to their stakes, minus a flat 5% house fee, so **the house never bets against you**.
@@ -33,7 +33,7 @@ Demo accounts (password for all: `password123`):
 | `courtvision@tolchu.app` | Creator of the basketball clips, with one older market waiting for a hand-declared result |
 
 1. **Sign up** (or use `fan@tolchu.app`). New accounts get 1,000 credits.
-2. **Scroll the feed.** Each clip plays up to its freeze frame with its question at the top. Under it, the bet pad
+2. **Scroll the feed.** Each clip plays up to its freeze point and loops back, with its question at the top. Under it, the bet pad
    shows each outcome with `×1.86` (what each credit pays if it wins), its share of the pool, and what your current
    stake would win. The ring around the round button drains as the lock approaches.
 3. **Place a bet:** flick the round button toward an outcome. Tap it to change the stake by 1, or hold it to ramp
@@ -60,9 +60,15 @@ Demo accounts (password for all: `password123`):
 - Accounts: sign up (1,000 starting credits), sign in/out, protected pages
 - Countdown recovery: returning from a background tab preserves unfinished stakes, selected outcomes, and open prediction editors while refreshing the pool and server deadline.
 - Clip feed: one card per screen, live markets closing soonest first, then markets awaiting a result, then recent
-  results. Each clip freezes before the action (at its halfway mark if the creator set no freeze point) and reveals
-  the ending once settled. Each exact clip URL appears once; **Load more clips** continues in pages of 12.
+  results. Each clip loops back before the action (at its halfway mark if the creator set no freeze point) and loops
+  through the ending once settled, so the feed never sits on a stopped video. Each exact clip URL appears once; **Load more clips** continues in pages of 12.
   The feed includes the 12 most recent results. A session-bar link can still open an older prediction.
+- Fast results: no betting window runs longer than 10 minutes. Studio offers 1–10 minutes, the model rejects any
+  later deadline, and a migration closes markets that were already open with a longer window 10 minutes after it runs.
+- Practice rounds: a settled clip stays playable for guests and for fans who did not bet on it. The result stays
+  hidden and the clip keeps looping the setup until they pick; the card then shows whether the pick was right, what
+  that stake would have paid, and the ending. Nothing is saved and no credits move. Fans who really bet see their
+  result, and creators see the result of their own clips.
 - Bet pad: flick to bet, tap or hold to set the stake, live multipliers and payout estimates,
   a draining lock ring, and review screens with mint or red status accents alongside your pick, stake and multiplier.
   Invalid stake drafts survive wallet updates and reconnects; controls respect available credits.
@@ -79,7 +85,7 @@ Demo accounts (password for all: `password123`):
 - Shared navigation across pages: icon-and-label mobile tabs, a visible desktop rail, and compact balance/account controls.
 - Desktop feed uses surrounding space for context and prediction controls; narrower windows use a compact composition with safe space for mobile navigation.
 - On desktop, only videos scroll; the active question and prediction controls stay anchored and fade between clips. Scrolling over the surrounding margins or prediction panel also scrolls the feed. Sessions with zero net results hide the session net indicator, including while all predictions are pending.
-- SVG playback controls integrate pause, resume and replay in one video interaction, with independent sound control and enforced prediction freeze points.
+- SVG playback controls integrate pause and resume in one video interaction, with independent sound control. Clips loop on their own and never play past the prediction freeze point before the result.
 - Parimutuel settlement: 5% rake (capped at the losing side so winners never lose money), pro-rata payouts
   rounded down, full refunds with no fee when there's no contest, creator reward of up to 50% of the rake
   scaled by the pool's *contest score*
@@ -117,7 +123,7 @@ bin/dev                   # http://localhost:3000
 For an existing checkout, run `bundle install` and `bin/rails db:prepare` after pulling changes. This applies
 migrations without resetting existing users, predictions or ledgers.
 
-The demo's first live market locks 5 minutes after seeding and the rest stay open 45–90 minutes. Sealed results
+The demo's first live market locks 5 minutes after seeding and the rest stay open 6–10 minutes (no betting window runs longer than 10 minutes). Sealed results
 settle on requests or the scheduled sweep after that deadline. Re-running `bin/rails db:seed` skips existing demo
 creators and does not refresh expired markets. `bin/rails db:seed:replant` wipes the local data and reloads fresh
 demo markets while `bin/dev` keeps running. Never run it against a shared or production database.
@@ -181,13 +187,14 @@ For an explicit offline check, use `bin/bundler-audit check --no-update`; cached
 |---|---|
 | `features/accounts/sign_up.feature` | Sign up and get 1,000 starting credits, with validation for duplicates and weak passwords |
 | `features/accounts/sign_in.feature` | Sign in/out, wrong password, protected pages redirect and return |
-| `features/feed/clip_player.feature` | In a real browser: the clip freezes before the action (or at its halfway mark when no freeze point is set), stays frozen once betting closes, plays through once settled, betting closes at zero, the stake estimate updates, flick and keyboard bets land in place |
+| `features/feed/clip_player.feature` | In a real browser: the clip loops back before the action (or at its halfway mark when no freeze point is set), keeps looping the setup once betting closes, loops through the ending once settled, betting closes at zero, the stake estimate updates, flick and keyboard bets land in place |
 | `features/feed/desktop_feed.feature` | Desktop layout, long questions, dock navigation, clip stepping, session hover cards and the phone fallback |
 | `features/feed/countdown_recovery.feature` | Server-based countdowns, bounded retries, background/cache recovery, and disabled betting after lock |
 | `features/feed/settlement_wallet.feature` | Winnings and refunds update the menu balance without leaving the feed |
 | `features/feed/wallet_ordering.feature` | Delayed replies and cached pages cannot overwrite a newer wallet snapshot |
 | `features/feed/live_updates.feature` | Two bettors and a guest receive public pool and lifecycle changes with their own controls and balances |
 | `features/feed/pagination.feature` | Load more clips without repeats, recover expired links, and keep wallet budgets current |
+| `features/feed/practice.feature` | In a real browser: free practice picks on settled clips, with the result hidden until the pick, no credits moved and no bet saved |
 | `features/feed/browse_feed.feature` | Scroll clips with question, outcomes, and pool split. Ordering, locked and settled states, guests |
 | `features/betting/place_bet.feature` | Placing a prediction, stake cap, insufficient credits, one bet per market, hard lock, no self-betting |
 | `features/betting/pad_recovery.feature` | Recover from invalid input and lost connections, honor available credits across loaded cards, and reuse a stake when editing |

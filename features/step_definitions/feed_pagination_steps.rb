@@ -2,7 +2,7 @@ Given("there are {int} distinct continuation clips") do |count|
   creator = find_or_create_user("ContinuationCreator")
   count.times do |index|
     create(:market, creator:, question: "Continuation clip #{index + 1}?",
-                    locks_at: (index + 60).minutes.from_now,
+                    locks_at: (300 + index).seconds.from_now,
                     video_url: "/test-clips/clip.mp4?continuation=#{index}")
   end
 end

@@ -4,7 +4,7 @@ RSpec.describe "Publishing clip URLs" do
   let(:creator) { create(:user) }
   let(:attributes) do
     {
-      question: "Will it land?", freeze_at: 1, betting_window_minutes: 15, sealed_answer: "0",
+      question: "Will it land?", freeze_at: 1, betting_window_minutes: 10, sealed_answer: "0",
       outcomes_attributes: { "0" => { label: "Yes" }, "1" => { label: "No" } }
     }
   end

@@ -59,7 +59,7 @@ RSpec.describe "Wallet updates in card responses" do
 
   it "uses the post-settlement snapshot for initial HTML and every open pad" do
     fan.wallet.debit!(fan.balance, kind: :stake)
-    open_market = create(:market, locks_at: market.locks_at + 1.hour)
+    open_market = create(:market, locks_at: 10.minutes.from_now)
 
     travel_to(market.locks_at + 1.second) { get root_path }
 

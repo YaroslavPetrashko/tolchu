@@ -1,12 +1,29 @@
-Then("the clip {string} should have one integrated replay control") do |question|
+Then("the clip {string} should keep playing with no replay control") do |question|
   card = card_for(question)
-  expect(card).to have_css("button.clip-playback[aria-label='Replay clip']", count: 1)
-  expect(card).to have_no_css(".clip-card__controls button[aria-label='Replay clip']")
+  expect(card).to have_css("button.clip-playback[aria-label='Pause clip']", count: 1)
+  expect(card).to have_no_css("button[aria-label='Replay clip']")
+  expect(card).to have_no_css(".clip-player-icon--replay", visible: :all)
 end
 
-When("I replay and immediately pause {string}") do |question|
+Then("the playback indicator for {string} should stay hidden through the next loop") do |question|
   card = card_for(question)
-  card.find("button.clip-playback[aria-label='Replay clip']").click
+  control = card.find(".clip-playback")
+  symbol = control.find(".clip-playback__symbol", visible: :all)
+  expect(settled { symbol.evaluate_script("getComputedStyle(this).opacity") == "0" }).to be(true)
+  control.execute_script(<<~JS)
+    this.dataset.flashed = ""
+    new MutationObserver(() => {
+      if (this.classList.contains("is-active") || this.dataset.playbackState !== "pause") this.dataset.flashed = "yes"
+    }).observe(this, { attributes: true })
+  JS
+  loops = card["data-clip-loops"]
+  expect(page).to have_css("article.clip-card[data-clip-loops]:not([data-clip-loops='#{loops}'])", text: question, wait: 10)
+  expect(control["data-flashed"]).to eq("")
+  expect(control["aria-label"]).to eq("Pause clip")
+end
+
+When("I pause the clip {string}") do |question|
+  card = card_for(question)
   card.find("button.clip-playback[aria-label='Pause clip']").click
   expect(card).to have_css("button.clip-playback[aria-label='Play clip']")
 end
@@ -32,11 +49,12 @@ When("I toggle sound for {string}") do |question|
   card_for(question).find("button[aria-label='Unmute clip']").click
 end
 
-Then("the clip {string} should be unmuted and frozen") do |question|
+Then("the clip {string} should be unmuted and still playing") do |question|
   card = card_for(question)
   expect(card).to have_css("button[aria-label='Mute clip'][aria-pressed='true']")
-  expect(card[:class].split).to include("is-frozen")
-  expect(card.find("video").evaluate_script("this.muted")).to be(false)
+  video = card.find("video")
+  expect(video.evaluate_script("this.muted")).to be(false)
+  expect(video.evaluate_script("this.paused")).to be(false)
 end
 
 Then("the pause indicator for {string} should fade while still hovered") do |question|

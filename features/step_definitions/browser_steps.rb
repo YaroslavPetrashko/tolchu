@@ -20,13 +20,6 @@ Given("betting has closed on {string}") do |question|
   raise result.error if result.failure?
 end
 
-When("I replay the clip for {string}") do |question|
-  card = card_for(question)
-  card.find("button[aria-label='Replay clip']").click
-  # Wait until it is really playing again, so the next check can't pass on the old freeze.
-  expect(card.find("video").evaluate_script("this.currentTime")).to be < 1.4
-end
-
 Then("{string} should not take bets") do |question|
   within(card_for(question)) do
     expect(page).to have_css(".bet-pad__button.bet-pad__button--static", text: "Locked")
@@ -34,13 +27,20 @@ Then("{string} should not take bets") do |question|
   end
 end
 
-Then("the clip for {string} should play through to the end") do |question|
-  expect(page).to have_css("article.clip-card.is-ended", text: question, wait: 10)
+Then("the clip for {string} should loop back after its ending") do |question|
+  expect(page).to have_css("article.clip-card[data-clip-loops]", text: question, wait: 10)
 
   card = card_for(question)
-  expect(card[:class].split).not_to include("is-frozen")
   video = card.find("video")
-  expect(video.evaluate_script("this.currentTime")).to be_within(0.15).of(video.evaluate_script("this.duration"))
+  expect(card["data-clip-looped-at"].to_f).to be_within(0.15).of(video.evaluate_script("this.duration"))
+  expect(page).to have_css("article.clip-card:not(.is-paused)", text: question)
+end
+
+Then("the clip for {string} should loop back after its ending again") do |question|
+  card = card_for(question)
+  loops = card["data-clip-loops"]
+  expect(page).to have_css("article.clip-card[data-clip-loops]:not([data-clip-loops='#{loops}'])", text: question, wait: 10)
+  expect(card["data-clip-looped-at"].to_f).to be_within(0.15).of(card.find("video").evaluate_script("this.duration"))
 end
 
 When("I open the feed and keep it open") do
@@ -52,19 +52,23 @@ Then("the page should not have reloaded") do
   expect(evaluate_script("window.tolchuSamePage")).to be(true)
 end
 
-Then("the clip for {string} should freeze at {float} second(s)") do |question, freeze_at|
-  expect(page).to have_css("article.clip-card.is-frozen", text: question, wait: 10)
+Then("the clip for {string} should loop back at {float} second(s)") do |question, freeze_at|
+  expect(page).to have_css("article.clip-card[data-clip-loops]", text: question, wait: 10)
 
-  video = card_for(question).find("video")
-  expect(video.evaluate_script("this.paused")).to be(true)
-  expect(video.evaluate_script("this.currentTime")).to be_within(0.15).of(freeze_at)
+  card = card_for(question)
+  expect(card["data-clip-looped-at"].to_f).to be_within(0.15).of(freeze_at)
+  expect(card.find("video").evaluate_script("this.paused")).to be(false)
 end
 
-Then("the clip for {string} should still be frozen a moment later") do |question|
-  video = card_for(question).find("video")
-  before = video.evaluate_script("this.currentTime")
-  sleep 0.5
-  expect(video.evaluate_script("this.currentTime")).to eq(before)
+Then("the clip for {string} should keep looping without showing past {float} second(s)") do |question, freeze_at|
+  card = card_for(question)
+  video = card.find("video")
+  loops = card["data-clip-loops"]
+  # Longer than one pass of the setup, so the samples cover a whole loop.
+  times = Array.new(30) { sleep 0.05; video.evaluate_script("this.currentTime") }
+  expect(times.max).to be <= freeze_at + 0.15
+  expect(page).to have_css("article.clip-card[data-clip-loops]:not([data-clip-loops='#{loops}'])", text: question, wait: 10)
+  expect(video.evaluate_script("this.paused")).to be(false)
 end
 
 Then("betting on {string} should close on screen when the countdown runs out") do |question|

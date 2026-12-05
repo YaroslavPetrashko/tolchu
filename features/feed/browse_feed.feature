@@ -18,7 +18,7 @@ Feature: Browse the clip feed
     And the market "Will he land the kickflip?" should show "Bails" with 40% of the pool
 
   Scenario: Markets closing soonest come first
-    Given "StuntLab" posted "Closing later?" that locks in 120 minutes
+    Given "StuntLab" posted "Closing later?" that locks in 10 minutes
     And "StuntLab" posted "Closing sooner?" that locks in 5 minutes
     When I go to the feed
     Then I should see "Closing sooner?" before "Closing later?"
@@ -54,9 +54,10 @@ Feature: Browse the clip feed
     Then the market "Will the buzzer beater go in?" should be marked "Locked"
     And the market "Will the buzzer beater go in?" should say "Locked"
 
-  Scenario: Settled markets show the result
+  Scenario: Settled markets show the result to their creator
     Given "StuntLab" posted "Penalty: left or right?" with outcomes "Left" and "Right"
     And "Penalty: left or right?" has been settled as "Left"
+    And I am signed in as "StuntLab"
     When I go to the feed
     Then the market "Penalty: left or right?" should be marked "Settled"
     And the market "Penalty: left or right?" should show "Left" as the winner

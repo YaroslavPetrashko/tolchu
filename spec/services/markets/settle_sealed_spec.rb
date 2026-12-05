@@ -18,7 +18,7 @@ RSpec.describe Markets::SettleSealed do
   end
 
   it "leaves markets that are still open, unsealed, or already settled alone" do
-    open_market = sealed_market(locks_at: 1.hour.from_now)
+    open_market = sealed_market(locks_at: 10.minutes.from_now)
     unsealed = create(:market, :locked)
     settled = sealed_market
     travel_to(settled.locks_at + 1.second) { described_class.call }
@@ -121,7 +121,7 @@ RSpec.describe Markets::SettleSealed do
 
   context "when nothing is due" do
     it "runs one existence query and settles nothing" do
-      sealed_market(locks_at: 1.hour.from_now)
+      sealed_market(locks_at: 10.minutes.from_now)
       allow(Markets::Resolve).to receive(:call)
       queries = []
       counter = ->(*, payload) { queries << payload[:sql] unless payload[:name].in?(%w[SCHEMA TRANSACTION]) }

@@ -10,15 +10,19 @@
   <ol class="steps">
     <li>
       <h2>Watch the clip</h2>
-      <p>Every clip freezes right before the action: the free throw, the kickflip, the penalty kick. Everything you need to know is on screen.</p>
+      <p>Every clip loops right up to the action: the free throw, the kickflip, the penalty kick. Everything you need to know is on screen.</p>
     </li>
     <li>
       <h2>Make your call</h2>
-      <p>Pick one of 2–4 outcomes and stake up to <%= credits(Bet::MAX_STAKE) %>. Betting locks before the play starts, so nobody gets to bet on something they've already seen.</p>
+      <p>Pick one of 2–4 outcomes and stake up to <%= credits(Bet::MAX_STAKE) %>. Betting locks before the play starts, so nobody gets to bet on something they've already seen. Every betting window is <%= Market::MAX_BETTING_WINDOW_MINUTES %> minutes or less, so results come fast.</p>
     </li>
     <li>
       <h2>Win from the pool</h2>
       <p>Everyone's stakes go into one shared pool. When the result is in, the correct predictions split it in proportion to what they staked.</p>
+    </li>
+    <li>
+      <h2>Missed the window? Practice</h2>
+      <p>Clips that already have a result stay playable. Make a free pick, see if you called it and watch the ending. Practice rounds never cost or pay credits.</p>
     </li>
   </ol>
 

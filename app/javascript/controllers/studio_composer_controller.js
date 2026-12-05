@@ -14,7 +14,7 @@ export default class extends Controller {
     "fileInput", "clipSignedId",
     "timeline", "frames", "cutoffLabel", "feedPreview", "feedPreviewCard", "previewButton",
     "draftButton", "aiStatus", "startsAt", "startHandle", "endHandle", "startLabel",
-    "recordButton", "recordStatus", "recorderDialog", "recordingVideo", "recordingTimer", "publishButton", "durationHours", "durationMinutes"
+    "recordButton", "recordStatus", "recorderDialog", "recordingVideo", "recordingTimer", "publishButton", "durationMinutes"
   ]
   static values = { previewUrl: String, draftUrl: String, reviewUrl: String }
 
@@ -85,12 +85,12 @@ export default class extends Controller {
     const labels = this.outcomeInputTargets.map((input) => input.value.trim()).filter(Boolean)
     const selected = this.answerRadioTargets.findIndex((radio) => radio.checked && !radio.disabled)
     const fieldsValid = Array.from(this.element.elements).every((field) => !field.willValidate || field.validity.valid)
-    const duration = Number(this.durationHoursTarget.value) * 60 + Number(this.durationMinutesTarget.value)
+    const duration = Number(this.durationMinutesTarget.value)
     const ready = this.stageTarget.classList.contains("is-loaded") && fieldsValid &&
       this.questionTarget.value.trim().length > 0 && labels.length >= 2 &&
       new Set(labels.map((label) => label.toLowerCase())).size === labels.length &&
       selected >= 0 && this.outcomeInputTargets[selected].value.trim() &&
-      this.startTime() < this.parsedFreezeAt() && duration >= 1 && duration <= 4320
+      this.startTime() < this.parsedFreezeAt() && duration >= 1 && duration <= 10
     this.publishButtonTarget.classList.toggle("is-ready", Boolean(ready))
   }
 
